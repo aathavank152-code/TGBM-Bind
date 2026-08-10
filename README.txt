@@ -24,8 +24,8 @@ QUICK START (3 steps):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ADMIN LOGIN:
-  Username : tamilanda
-  Password : TamilandaX@178
+  Username :
+  Password :
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
