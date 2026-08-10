@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Tamilanda Bind Manager • Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0b0f;--bg2:#111217;--card:#171820;--card2:#1e1f2a;
+  --border:#252630;--border2:#2e2f3d;
+  --text:#f1f2f6;--text2:#9ca3af;--muted:#5c6070;
+  --accent:#f97316;--accent2:#fb923c;
+  --grad:linear-gradient(135deg,#f97316,#fb923c);
+  --green:#10b981;--red:#ef4444;--blue:#3b82f6;--yellow:#f59e0b;--purple:#8b5cf6;
+  --rebind:#ff4500;--cancel:#f59e0b;--add:#10b981;--check:#3b82f6;--unbind:#ef4444;--links:#8b5cf6;--revoke:#6b7280;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(249,115,22,.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+
+/* ── LOADING OVERLAY ── */
+#loading{position:fixed;inset:0;background:rgba(10,11,15,.95);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:16px}
+.spinner{width:44px;height:44px;border:3px solid rgba(249,115,22,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TOAST ── */
+#toast-container{position:fixed;top:20px;right:20px;z-index:9000;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card2);border:1px solid var(--border2);border-radius:12px;padding:12px 18px;font-size:.85rem;font-weight:500;display:flex;align-items:center;gap:8px;animation:slideIn .3s ease;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:280px}
+.toast.ok{border-left:3px solid var(--green)}
+.toast.fail{border-left:3px solid var(--red)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── AUTH SCREEN ── */
+#auth-screen{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:500;padding:16px;backdrop-filter:blur(4px)}
+.auth-wrap{background:var(--card);border:1px solid var(--border2);border-radius:24px;padding:36px 32px;width:420px;max-width:100%;box-shadow:0 30px 60px rgba(0,0,0,.6)}
+.auth-brand{text-align:center;margin-bottom:28px}
+.auth-brand img{width:64px;height:64px;border-radius:18px;object-fit:cover;margin-bottom:12px;border:2px solid rgba(249,115,22,.3)}
+.auth-brand h1{font-size:1.6rem;font-weight:800;color:var(--accent)}
+.auth-brand p{font-size:.85rem;color:var(--muted);margin-top:3px}
+.auth-tabs{display:flex;background:var(--bg2);border-radius:12px;padding:4px;gap:4px;margin-bottom:24px}
+.auth-tab{flex:1;padding:9px;border:none;background:transparent;color:var(--muted);font-weight:600;font-size:.88rem;border-radius:9px;cursor:pointer;transition:.2s;font-family:'Inter',sans-serif}
+.auth-tab.active{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(249,115,22,.35)}
+.aform{display:none}
+.aform.on{display:block}
+.fld{margin-bottom:16px}
+.fld label{display:flex;align-items:center;gap:6px;font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:7px}
+.fld input{width:100%;background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:13px 16px;color:var(--text);font-size:.92rem;font-family:'Inter',sans-serif;outline:none;transition:.3s}
+.fld input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(249,115,22,.15)}
+.fld input::placeholder{color:var(--muted)}
+.err{color:var(--red);font-size:.8rem;margin-bottom:10px;display:none;align-items:center;gap:5px}
+.abtn{width:100%;padding:14px;border:none;border-radius:12px;background:var(--grad);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;box-shadow:0 6px 20px rgba(249,115,22,.35);transition:.3s}
+.abtn:hover{opacity:.9;transform:translateY(-1px)}
+
+/* ── NAVBAR ── */
+nav{background:rgba(17,18,23,.97);border-bottom:1px solid var(--border);padding:0 16px;position:sticky;top:0;z-index:200;backdrop-filter:blur(20px)}
+.nav-inner{max-width:1100px;margin:0 auto;height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--text);text-decoration:none;flex-shrink:0}
+.nav-logo{width:36px;height:36px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(249,115,22,.4);flex-shrink:0}
+.brand-text{font-size:.95rem;font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.brand-accent{color:var(--accent)}
+.nav-right{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.bal-badge{display:flex;align-items:center;gap:6px;background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.3);border-radius:30px;padding:6px 14px;font-size:.84rem;font-weight:700;color:var(--accent);white-space:nowrap}
+.nav-link{display:flex;align-items:center;gap:5px;background:transparent;border:none;color:var(--text2);font-size:.82rem;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:8px;font-family:'Inter',sans-serif;transition:.2s;text-decoration:none;white-space:nowrap}
+.nav-link:hover{color:var(--text);background:rgba(255,255,255,.05)}
+
+/* ── LAYOUT ── */
+.container{max-width:1100px;margin:0 auto;padding:24px 16px;position:relative;z-index:1}
+
+/* ── MAIN TABS ── */
+.main-tabs{display:flex;background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:6px;gap:4px;margin-bottom:28px}
+.main-tab{flex:1;padding:13px 20px;border:none;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;transition:.3s;font-family:'Inter',sans-serif;color:var(--text2);background:transparent;display:flex;align-items:center;justify-content:center;gap:8px}
+.main-tab.active{background:var(--grad);color:#fff;box-shadow:0 6px 20px rgba(249,115,22,.3)}
+.main-tab:not(.active):hover{color:var(--text);background:rgba(255,255,255,.04)}
+.tab-content{display:none}
+.tab-content.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SECTION HEADER ── */
+.sec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.sec-hdr i{font-size:1.1rem;color:var(--accent)}
+.sec-hdr h2{font-size:1.25rem;font-weight:800}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:26px;margin-bottom:16px;transition:.3s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(249,115,22,.15),transparent);opacity:0;transition:.3s}
+.card:hover{border-color:rgba(249,115,22,.2);transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.card:hover::before{opacity:1}
+
+/* ── CARD HEADER ── */
+.card-hdr{display:flex;align-items:flex-start;gap:18px;margin-bottom:22px;flex-wrap:wrap}
+.op-icon{width:60px;height:60px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0}
+.op-icon.rebind{background:linear-gradient(135deg,rgba(255,69,0,.2),rgba(255,69,0,.08));color:#ff4500;border:1px solid rgba(255,69,0,.25)}
+.op-icon.cancel{background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(245,158,11,.08));color:var(--yellow);border:1px solid rgba(245,158,11,.25)}
+.op-icon.add{background:linear-gradient(135deg,rgba(16,185,129,.2),rgba(16,185,129,.08));color:var(--green);border:1px solid rgba(16,185,129,.25)}
+.op-icon.check{background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(59,130,246,.08));color:var(--blue);border:1px solid rgba(59,130,246,.25)}
+.op-icon.unbind{background:linear-gradient(135deg,rgba(239,68,68,.2),rgba(239,68,68,.08));color:var(--red);border:1px solid rgba(239,68,68,.25)}
+.op-icon.links{background:linear-gradient(135deg,rgba(139,92,246,.2),rgba(139,92,246,.08));color:var(--purple);border:1px solid rgba(139,92,246,.25)}
+.op-icon.revoke{background:linear-gradient(135deg,rgba(107,114,128,.2),rgba(107,114,128,.08));color:var(--muted);border:1px solid rgba(107,114,128,.25)}
+.card-info{flex:1}
+.card-info h2{font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.card-info .cost{font-size:.85rem;font-weight:700;margin-bottom:8px}
+.contact-links{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.cl{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;background:var(--bg2);border:1px solid var(--border2);border-radius:20px;text-decoration:none;color:var(--text2);font-size:.78rem;font-weight:600;transition:.2s}
+.cl:hover{color:var(--text);background:var(--card2);border-color:var(--border)}
+.cl .fab{font-size:.9rem}
+
+/* ── FORM ELEMENTS ── */
+.fg{margin-bottom:16px}
+.fg label{display:flex;align-items:center;gap:6px;font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);margin-bottom:7px}
+.fc{width:100%;background:var(--bg2);border:1.5px solid var(--border2);border-radius:14px;padding:14px 18px;color:var(--text);font-size:.92rem;font-family:'Inter',sans-serif;outline:none;transition:.3s}
+.fc:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(249,115,22,.12)}
+.fc::placeholder{color:var(--muted)}
+.fc[readonly]{opacity:.65;cursor:not-allowed}
+
+/* ── HIDDEN STEP ── */
+.step-hidden{display:none}
+.step-hidden.show{display:block;animation:fadeUp .3s ease}
+
+/* ── BUTTONS ── */
+.btn{border:none;padding:13px 22px;border-radius:13px;font-weight:700;font-size:.9rem;cursor:pointer;font-family:'Inter',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.3s;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transform:translateX(-100%);transition:.5s}
+.btn:hover::after{transform:translateX(100%)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:none}
+.btn-rebind{background:linear-gradient(135deg,#ff4500,#ff6b4a);color:#fff;box-shadow:0 6px 18px rgba(255,69,0,.3)}
+.btn-cancel{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;box-shadow:0 6px 18px rgba(245,158,11,.3)}
+.btn-add{background:linear-gradient(135deg,#10b981,#34d399);color:#fff;box-shadow:0 6px 18px rgba(16,185,129,.3)}
+.btn-check{background:linear-gradient(135deg,#3b82f6,#60a5fa);color:#fff;box-shadow:0 6px 18px rgba(59,130,246,.3)}
+.btn-unbind{background:linear-gradient(135deg,#ef4444,#f87171);color:#fff;box-shadow:0 6px 18px rgba(239,68,68,.3)}
+.btn-links{background:linear-gradient(135deg,#8b5cf6,#a78bfa);color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.3)}
+.btn-revoke{background:linear-gradient(135deg,#6b7280,#9ca3af);color:#fff;box-shadow:0 6px 18px rgba(107,114,128,.2)}
+.btn-orange{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(249,115,22,.3)}
+.btn-ghost{background:var(--bg2);border:1.5px solid var(--border2);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--text)}
+.btn-sm{padding:8px 15px;font-size:.8rem;border-radius:10px}
+.btn-full{width:100%}
+
+/* ── RESPONSE ── */
+.resp{display:none;margin-top:16px;border-radius:14px;padding:16px 18px;animation:fadeUp .3s ease}
+.resp.show{display:block}
+.resp.ok{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2)}
+.resp.fail{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2)}
+.resp-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.92rem;margin-bottom:10px}
+.resp-head.ok{color:var(--green)}
+.resp-head.fail{color:var(--red)}
+.resp-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.resp-row:last-child{border:none}
+.rk{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.rv{font-size:.8rem;font-weight:600;word-break:break-all;text-align:right}
+.rv.g{color:var(--green)}.rv.r{color:var(--red)}.rv.y{color:var(--yellow)}.rv.b{color:var(--blue)}.rv.m{font-family:monospace}
+.resp-msg{font-size:.87rem;line-height:1.5}
+.resp-timing{font-size:.7rem;color:var(--muted);text-align:right;margin-top:8px}
+
+/* ── ERROR MSG ── */
+.emsg{display:none;align-items:center;gap:6px;color:var(--red);font-size:.8rem;margin-bottom:12px}
+.emsg.show{display:flex}
+
+/* ── TOKEN FORGE ── */
+.token-premium-card{background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(251,146,60,.04));border:1px solid rgba(249,115,22,.25);border-radius:24px;padding:44px 36px;margin-bottom:24px;text-align:center;position:relative;overflow:hidden}
+.token-premium-card::before{content:'';position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:400px;height:300px;background:radial-gradient(circle,rgba(249,115,22,.12),transparent 70%);pointer-events:none}
+.token-premium-icon{width:80px;height:80px;background:var(--grad);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:2rem;color:#fff;margin:0 auto 20px;box-shadow:0 12px 32px rgba(249,115,22,.4)}
+.token-premium-title{font-size:2.2rem;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.token-premium-sub{font-size:.95rem;color:var(--text2);margin-bottom:28px}
+.token-stats{display:flex;justify-content:center;gap:32px;flex-wrap:wrap;margin-bottom:30px}
+.ts{display:flex;align-items:center;gap:7px;font-size:.85rem;color:var(--text2)}
+.ts i{color:var(--accent);font-size:.9rem}
+
+/* ── SOCIAL LOGIN GRID ── */
+.social-section{background:rgba(17,18,23,.6);border:1px solid rgba(249,115,22,.15);border-radius:24px;padding:28px;margin-bottom:24px;backdrop-filter:blur(10px)}
+.social-section h3{font-size:1.05rem;font-weight:700;margin-bottom:6px;text-align:center}
+.social-section p{font-size:.82rem;color:var(--text2);text-align:center;margin-bottom:20px}
+.social-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.sgi{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 12px;background:var(--card);border:1px solid var(--border2);border-radius:16px;text-decoration:none;transition:.3s;cursor:pointer;border:none;width:100%;font-family:'Inter',sans-serif}
+.sgi:hover{border-color:rgba(249,115,22,.3);background:var(--card2);transform:translateY(-2px)}
+.sgi .si{font-size:1.6rem;margin-bottom:2px}
+.sgi .sn{font-size:.78rem;font-weight:700;color:var(--text)}
+.sgi .sd{font-size:.65rem;color:var(--muted)}
+
+/* ── SOCIAL LOGIN MODAL ── */
+#social-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:800;padding:16px;backdrop-filter:blur(6px)}
+#social-modal.show{display:flex;animation:fadeUp .25s ease}
+.smodal-wrap{background:var(--card);border:1px solid var(--border2);border-radius:24px;padding:32px 28px;width:480px;max-width:100%;box-shadow:0 30px 60px rgba(0,0,0,.7);position:relative}
+.smodal-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;transition:.2s}
+.smodal-close:hover{color:var(--text)}
+.smodal-header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.smodal-plat-icon{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.smodal-title{font-size:1.2rem;font-weight:800;color:var(--text)}
+.smodal-sub{font-size:.82rem;color:var(--text2);margin-top:3px}
+.smodal-steps{display:flex;flex-direction:column;gap:0;margin-bottom:22px;background:var(--bg2);border-radius:16px;overflow:hidden;border:1px solid var(--border2)}
+.smodal-step{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border2)}
+.smodal-step:last-child{border-bottom:none}
+.smodal-step-num{width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;font-size:.82rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;box-shadow:0 3px 10px rgba(249,115,22,.3)}
+.smodal-step-body{font-size:.84rem;color:var(--text2);line-height:1.5}
+.smodal-step-body strong{color:var(--text)}
+.smodal-open-btn{width:100%;padding:14px;border:none;border-radius:14px;background:var(--grad);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;margin-bottom:18px;display:flex;align-items:center;justify-content:center;gap:9px;transition:.3s;box-shadow:0 6px 20px rgba(249,115,22,.35)}
+.smodal-open-btn:hover{opacity:.9;transform:translateY(-1px)}
+.smodal-divider{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.smodal-divider span{font-size:.75rem;color:var(--muted);white-space:nowrap;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.smodal-divider::before,.smodal-divider::after{content:'';flex:1;height:1px;background:var(--border2)}
+.smodal-paste-row{display:flex;gap:8px;flex-wrap:wrap}
+.smodal-paste-input{flex:1;min-width:0;background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:12px 14px;color:var(--text);font-size:.84rem;font-family:'Inter',sans-serif;outline:none;transition:.3s}
+.smodal-paste-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(249,115,22,.12)}
+.smodal-paste-input::placeholder{color:var(--muted)}
+.smodal-extract-btn{padding:12px 18px;border:none;border-radius:12px;background:rgba(249,115,22,.15);color:var(--accent);font-weight:700;font-size:.84rem;cursor:pointer;font-family:'Inter',sans-serif;border:1px solid rgba(249,115,22,.3);transition:.3s;white-space:nowrap}
+.smodal-extract-btn:hover{background:rgba(249,115,22,.25)}
+.smodal-result{margin-top:12px;display:none}
+.smodal-result.show{display:block;animation:fadeUp .25s ease}
+
+/* ── MANUAL EXTRACT ── */
+.manual-section{background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:24px;margin-bottom:24px}
+.manual-section h3{font-size:.95rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.extract-row{display:flex;gap:10px;flex-wrap:wrap}
+.extract-row input{flex:1;min-width:200px;background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:13px 16px;color:var(--text);font-size:.88rem;font-family:'Inter',sans-serif;outline:none;transition:.3s}
+.extract-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(249,115,22,.12)}
+.extract-row input::placeholder{color:var(--muted)}
+.token-result-box{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;padding:14px 16px;margin-top:12px;display:none}
+.token-result-box.show{display:block;animation:fadeUp .3s ease}
+/* ── Contact Garena Tab ── */
+.garena-steps{display:flex;flex-direction:column;gap:0}
+.g-step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border2)}
+.g-step:last-child{border-bottom:none;padding-bottom:0}
+.g-step-num{width:32px;height:32px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(249,115,22,.3);margin-top:2px}
+.g-step-title{font-weight:700;font-size:.9rem;color:var(--text);margin-bottom:5px}
+.g-step-desc{font-size:.82rem;color:var(--text2);line-height:1.55}
+.mail-template{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:14px 16px}
+.mail-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:4px}
+.mail-subject{font-weight:700;color:var(--text);font-size:.88rem;background:rgba(0,0,0,.2);padding:8px 12px;border-radius:8px;border:1px solid var(--border2)}
+.mail-body{white-space:pre-wrap;font-size:.8rem;color:var(--text2);line-height:1.7;background:rgba(0,0,0,.25);padding:12px 14px;border-radius:8px;border:1px solid var(--border2);font-family:'Courier New',monospace;max-height:260px;overflow-y:auto}
+.gtip{font-size:.84rem;color:var(--text2);display:flex;align-items:flex-start;line-height:1.5;padding:8px 0;border-bottom:1px solid var(--border2)}
+.gtip:last-child{border-bottom:none;padding-bottom:0}
+.token-val{font-family:monospace;font-size:.82rem;color:var(--green);word-break:break-all;margin-top:6px}
+
+/* ── HISTORY ── */
+.hist-item{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--bg2);border-radius:14px;margin-bottom:8px;transition:.2s;gap:12px}
+.hist-item:hover{background:var(--card2)}
+.hi-name{font-weight:600;font-size:.87rem;margin-bottom:3px}
+.hi-result{font-size:.77rem;color:var(--muted)}
+.hi-right{text-align:right;flex-shrink:0}
+.hi-cost{font-weight:700;color:var(--yellow);font-size:.88rem}
+.hi-date{font-size:.72rem;color:var(--muted);margin-top:2px}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.68rem;font-weight:700;margin-top:3px}
+.badge.completed{background:rgba(16,185,129,.15);color:var(--green)}
+.badge.failed{background:rgba(239,68,68,.15);color:var(--red)}
+.badge.processing{background:rgba(59,130,246,.15);color:var(--blue)}
+.badge.pending{background:rgba(245,158,11,.15);color:var(--yellow)}
+
+/* ── ADMIN ── */
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.astat{background:var(--bg2);border-radius:14px;padding:20px;text-align:center}
+.astat-val{font-size:1.8rem;font-weight:800;color:var(--accent)}
+.astat-lbl{font-size:.78rem;color:var(--muted);margin-top:4px}
+.atbl{width:100%;border-collapse:collapse;font-size:.82rem}
+.atbl th{text-align:left;padding:9px 12px;color:var(--muted);border-bottom:1px solid var(--border);font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.3px}
+.atbl td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.03)}
+.atbl tr:hover td{background:rgba(255,255,255,.02)}
+.atbl input[type="number"]{width:80px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:4px 8px;color:var(--text);font-size:.8rem;outline:none}
+
+/* ── PRICING ── */
+.pricing-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pi{background:var(--bg2);border-radius:14px;padding:16px}
+.pi-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.88rem;margin-bottom:8px}
+.pi-name{font-size:.8rem;color:var(--text2);margin-bottom:3px}
+.pi-price{font-size:1.1rem;font-weight:800;color:var(--accent)}
+
+/* ── BALANCE SECTION ── */
+.balance-big{background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(251,146,60,.04));border:1px solid rgba(249,115,22,.2);border-radius:20px;padding:24px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.bal-amount{font-size:2.2rem;font-weight:800;color:var(--accent)}
+.bal-lbl{font-size:.82rem;color:var(--text2);margin-bottom:4px}
+.bal-user{font-size:.78rem;color:var(--muted)}
+
+/* ── UPI PAYMENT ── */
+.upi-card{background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(16,185,129,.02));border:1px solid rgba(16,185,129,.25);border-radius:20px;padding:22px;margin-bottom:18px}
+.upi-card-title{font-size:.8rem;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.upi-id-row{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:13px 16px;margin-bottom:14px}
+.upi-id-val{flex:1;font-size:1rem;font-weight:700;color:var(--text);font-family:monospace;word-break:break-all}
+.upi-copy-btn{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--green);border-radius:9px;padding:7px 13px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;transition:.2s}
+.upi-copy-btn:hover{background:rgba(16,185,129,.25)}
+.quick-amounts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.qa-btn{background:var(--card2);border:1px solid var(--border2);border-radius:9px;padding:7px 14px;font-size:.82rem;font-weight:700;color:var(--text2);cursor:pointer;font-family:'Inter',sans-serif;transition:.2s}
+.qa-btn:hover{border-color:rgba(249,115,22,.4);color:var(--accent)}
+.qa-btn.active{background:rgba(249,115,22,.1);border-color:var(--accent);color:var(--accent)}
+.pmt-divider{display:flex;align-items:center;gap:10px;margin:18px 0}
+.pmt-divider span{font-size:.73rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.pmt-divider::before,.pmt-divider::after{content:'';flex:1;height:1px;background:var(--border2)}
+.pay-req-item{background:var(--bg2);border-radius:12px;padding:13px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border2)}
+.pay-req-item:hover{border-color:rgba(255,255,255,.08)}
+.pr-left .pr-utr{font-size:.75rem;color:var(--muted);margin-top:3px;font-family:monospace}
+.pr-amount{font-weight:800;color:var(--accent);font-size:1rem}
+.pr-date{font-size:.7rem;color:var(--muted);margin-top:2px;text-align:right}
+/* Admin payment table approve/reject */
+.pay-action-btn{padding:5px 12px;border-radius:8px;font-size:.76rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;border:none;transition:.2s}
+.pay-approve{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.pay-approve:hover{background:rgba(16,185,129,.3)}
+.pay-reject{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+.pay-reject:hover{background:rgba(239,68,68,.25)}
+.upi-setting-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.upi-setting-input{flex:1;min-width:0;background:var(--bg2);border:1.5px solid var(--border2);border-radius:10px;padding:10px 14px;color:var(--text);font-size:.88rem;font-family:'Inter',sans-serif;outline:none;transition:.3s}
+.upi-setting-input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.1)}
+.badge.approved{background:rgba(16,185,129,.15);color:var(--green)}
+.badge.rejected{background:rgba(239,68,68,.15);color:var(--red)}
+
+/* ── SPIN INLINE ── */
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .container{padding:16px 14px}
+  .card{padding:16px 14px;border-radius:16px}
+  .card-hdr{gap:10px;margin-bottom:14px}
+  .op-icon{width:38px;height:38px;font-size:.95rem;flex-shrink:0}
+  .card-title{font-size:.95rem}
+  .card-sub{font-size:.75rem}
+  .sec-hdr{margin-bottom:16px}
+  .sec-hdr h2{font-size:.85rem}
+}
+@media(max-width:640px){
+  /* Navbar */
+  nav{padding:0 12px}
+  .nav-inner{height:54px}
+  .nav-logo{width:32px;height:32px}
+  .brand-text{font-size:.85rem}
+  .bal-badge{padding:5px 10px;font-size:.78rem}
+  .nav-link{padding:5px 8px;font-size:.78rem}
+  nav .nav-link span{display:none}
+  /* Tabs */
+  .main-tabs{padding:5px;gap:3px;border-radius:14px}
+  .main-tab{font-size:.72rem;padding:10px 6px;gap:4px;border-radius:10px;flex-direction:column;line-height:1.2}
+  .main-tab i{font-size:.85rem}
+  /* Cards */
+  .card{padding:14px 12px}
+  .card-hdr{flex-wrap:nowrap;gap:10px}
+  .cl{padding:6px 10px;font-size:.76rem}
+  /* Token premium */
+  .token-premium-card{padding:24px 16px}
+  .token-premium-title{font-size:1.5rem}
+  .token-stats{gap:12px;flex-wrap:wrap}
+  .token-stat{min-width:80px}
+  /* Social grid */
+  .social-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  /* Extract */
+  .extract-row{flex-direction:column}
+  /* Admin */
+  .admin-stats{grid-template-columns:1fr 1fr}
+  .pricing-grid{grid-template-columns:repeat(2,1fr)}
+  /* Steps */
+  .g-step{gap:10px}
+  .g-step-num{width:28px;height:28px;font-size:.8rem}
+  .mail-body{font-size:.75rem;max-height:200px}
+  /* Result rows */
+  .res-row{flex-direction:column;gap:4px;align-items:flex-start}
+}
+@media(max-width:400px){
+  .auth-wrap{padding:22px 14px;border-radius:18px}
+  .main-tab{font-size:.68rem;padding:9px 4px}
+  .brand-text{display:none}
+  .admin-stats{grid-template-columns:1fr}
+  .token-premium-title{font-size:1.3rem}
+  .social-grid{grid-template-columns:1fr 1fr}
+  .bal-badge{font-size:.72rem;padding:4px 8px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading"><div class="spinner"></div><div style="font-size:.85rem;color:var(--muted)">Loading...</div></div>
+
+<!-- TOAST -->
+<div id="toast-container"></div>
+
+<!-- AUTH -->
+<div id="auth-screen" style="display:none">
+  <div class="auth-wrap">
+    <div class="auth-brand">
+      <img src="/logo.jpg" onerror="this.style.display='none'" alt=""/>
+      <h1>Tamilanda Bind</h1>
+      <p>Secure • Fast • Reliable</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="atab('login')">Login</button>
+      <button class="auth-tab" onclick="atab('register')">Register</button>
+    </div>
+    <!-- Login -->
+    <div class="aform on" id="af-login">
+      <div class="fld"><label><i class="fas fa-user"></i> Username</label><input id="lu" placeholder="Enter username" autocomplete="username"/></div>
+      <div class="fld"><label><i class="fas fa-lock"></i> Password</label><input id="lp" type="password" placeholder="Enter password" autocomplete="current-password"/></div>
+      <div class="err" id="le"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="abtn" onclick="doLogin()" id="lb">Login</button>
+    </div>
+    <!-- Register -->
+    <div class="aform" id="af-register">
+      <div class="fld"><label><i class="fas fa-user"></i> Username</label><input id="ru" placeholder="Choose username"/></div>
+      <div class="fld"><label><i class="fas fa-envelope"></i> Email</label><input id="re" type="email" placeholder="Email address"/></div>
+      <div class="fld"><label><i class="fas fa-lock"></i> Password</label><input id="rp" type="password" placeholder="Choose password"/></div>
+      <div class="err" id="rle"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="abtn" onclick="doRegister()" id="rb">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- SOCIAL LOGIN MODAL -->
+<div id="social-modal">
+  <div class="smodal-wrap">
+    <button class="smodal-close" onclick="closeSocialModal()"><i class="fas fa-times"></i></button>
+    <div class="smodal-header">
+      <div class="smodal-plat-icon" id="smodal-icon"></div>
+      <div>
+        <div class="smodal-title" id="smodal-title">Login with Platform</div>
+        <div class="smodal-sub" id="smodal-sub">Get your Free Fire access token</div>
+      </div>
+    </div>
+    <div class="smodal-steps">
+      <div class="smodal-step">
+        <div class="smodal-step-num">1</div>
+        <div class="smodal-step-body">Click <strong>"Open Login Page"</strong> below — a new tab opens with the Garena login.</div>
+      </div>
+      <div class="smodal-step">
+        <div class="smodal-step-num">2</div>
+        <div class="smodal-step-body">Log in with your <strong id="smodal-plat-name">social account</strong>. After login you'll be automatically redirected — the page will change to <strong>discstore.recargajogo.com.br</strong>.</div>
+      </div>
+      <div class="smodal-step">
+        <div class="smodal-step-num">3</div>
+        <div class="smodal-step-body">Copy the <strong>full URL</strong> from the address bar — it starts with <code style="background:rgba(0,0,0,.3);padding:1px 5px;border-radius:4px;font-size:.78rem">discstore.recargajogo.com.br/?eat=</code> — and paste it below.</div>
+      </div>
+    </div>
+    <button class="smodal-open-btn" id="smodal-open-btn" onclick="openSocialPopup()">
+      <i class="fas fa-external-link-alt"></i> Open Login Page
+    </button>
+    <div class="smodal-divider"><span>Paste Callback URL Here</span></div>
+    <div class="smodal-paste-row">
+      <input class="smodal-paste-input" id="smodal-url-input" placeholder="Paste the discstore.recargajogo.com.br/?eat=... URL here..." oninput="onSmodalUrlInput()"/>
+      <button class="smodal-extract-btn" id="smodal-extract-btn" onclick="doSmodalExtract()"><i class="fas fa-bolt"></i> Extract</button>
+    </div>
+    <div class="smodal-result" id="smodal-result"></div>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="main-nav" style="display:none">
+  <div class="nav-inner">
+    <div class="brand">
+      <img src="/logo.jpg" alt="Tamilanda" class="nav-logo"/>
+      <span class="brand-text">Tamilanda <span class="brand-accent">Bind</span></span>
+    </div>
+    <div class="nav-right">
+      <div class="bal-badge"><i class="fas fa-wallet"></i> ₹<span id="nav-bal">0</span></div>
+      <button class="nav-link" onclick="switchTab('recharge')"><i class="fas fa-plus-circle"></i><span>Top Up</span></button>
+      <button class="nav-link" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i><span>Logout</span></button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="container" id="main-wrap" style="display:none">
+
+  <!-- TWO MAIN TABS -->
+  <div class="main-tabs">
+    <button class="main-tab active" id="tab-op" onclick="switchMainTab('op')">
+      <i class="fas fa-cogs"></i> Operation
+    </button>
+    <button class="main-tab" id="tab-token" onclick="switchMainTab('token')">
+      <i class="fas fa-key"></i> Access Token
+    </button>
+    <button class="main-tab" id="tab-garena" onclick="switchMainTab('garena')">
+      <i class="fas fa-headset"></i> Contact Garena
+    </button>
+  </div>
+
+  <!-- ════════ OPERATION TAB ════════ -->
+  <div class="tab-content active" id="tc-op">
+
+    <!-- Section: Email Management -->
+    <div class="sec-hdr"><i class="fas fa-envelope"></i><h2>Email Management</h2></div>
+
+    <!-- 1. REBIND with CODE -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon rebind"><i class="fas fa-code"></i></div>
+        <div class="card-info">
+          <h2 style="color:#ff4500">Rebind Email with Code</h2>
+          <div class="cost" style="color:#ff4500">Cost: ₹3000</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div id="rbc-s1">
+        <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="rbc-tok" placeholder="Enter 64-character access token"/></div>
+        <div class="fg"><label><i class="fas fa-lock"></i> Security Code</label><input class="fc" id="rbc-sec" type="password" placeholder="Enter your security code"/></div>
+        <div class="emsg" id="rbc-e1"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-rebind" onclick="rbcS1()" id="rbc-b1"><i class="fas fa-arrow-right"></i> Continue with Code (₹3000)</button>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-hidden" id="rbc-s2">
+        <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="rbc-tok2" readonly/></div>
+        <div class="fg"><label><i class="fas fa-lock"></i> Security Code</label><input class="fc" id="rbc-sec2" type="password" readonly/></div>
+        <div class="fg"><label><i class="fas fa-envelope"></i> New Email</label><input class="fc" id="rbc-nemail" type="email" placeholder="new@example.com"/></div>
+        <div class="fg">
+          <label><i class="fas fa-paper-plane"></i> Send OTP First</label>
+          <div class="emsg" id="rbc-e2a"><i class="fas fa-exclamation-circle"></i><span></span></div>
+          <button class="btn btn-rebind" onclick="rbcSendOtp()" id="rbc-botp"><i class="fas fa-paper-plane"></i> Send OTP to New Email</button>
+        </div>
+        <div class="step-hidden" id="rbc-otp-field">
+          <div class="fg"><label><i class="fas fa-hash"></i> OTP (from new email)</label><input class="fc" id="rbc-otp" placeholder="Enter OTP..."/></div>
+          <div class="emsg" id="rbc-e2"><i class="fas fa-exclamation-circle"></i><span></span></div>
+          <button class="btn btn-rebind" onclick="rbcS2()" id="rbc-b2"><i class="fas fa-check"></i> Confirm Rebind</button>
+        </div>
+      </div>
+      <div class="resp" id="rbc-res"></div>
+    </div>
+
+    <!-- 2. REBIND with OTP -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon rebind"><i class="fas fa-envelope"></i></div>
+        <div class="card-info">
+          <h2 style="color:#ff4500">Rebind Email with OTP</h2>
+          <div class="cost" style="color:#ff4500">Cost: ₹3000</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div id="rbo-s1">
+        <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="rbo-tok" placeholder="Enter 64-character access token"/></div>
+        <div class="fg"><label><i class="fas fa-envelope"></i> Current (Old) Email</label><input class="fc" id="rbo-cemail" type="email" placeholder="current@example.com"/></div>
+        <div class="emsg" id="rbo-e1"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-rebind" onclick="rboS1()" id="rbo-b1"><i class="fas fa-paper-plane"></i> Send OTP to Old Email (₹3000)</button>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-hidden" id="rbo-s2">
+        <div class="fg"><label><i class="fas fa-hash"></i> OTP (from old email)</label><input class="fc" id="rbo-ootp" placeholder="Enter OTP..."/></div>
+        <div class="fg"><label><i class="fas fa-envelope-open"></i> New Email</label><input class="fc" id="rbo-nemail" type="email" placeholder="newmail@example.com"/></div>
+        <div class="emsg" id="rbo-e2"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-rebind" onclick="rboS2()" id="rbo-b2"><i class="fas fa-arrow-right"></i> Verify & Send New OTP</button>
+      </div>
+      <!-- Step 3 -->
+      <div class="step-hidden" id="rbo-s3">
+        <div class="fg"><label><i class="fas fa-hash"></i> OTP (from new email)</label><input class="fc" id="rbo-notp" placeholder="Enter OTP from new email..."/></div>
+        <div class="emsg" id="rbo-e3"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-rebind" onclick="rboS3()" id="rbo-b3"><i class="fas fa-check"></i> Complete Rebind</button>
+      </div>
+      <div class="resp" id="rbo-res"></div>
+    </div>
+
+    <!-- 3. CANCEL BIND -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon cancel"><i class="fas fa-times-circle"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--yellow)">Cancel Mail Bind</h2>
+          <div class="cost" style="color:var(--yellow)">Cost: ₹1500</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="cnc-tok" placeholder="Enter 64-character access token"/></div>
+      <div class="emsg" id="cnc-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="btn btn-cancel" onclick="doCancel()" id="cnc-b"><i class="fas fa-times"></i> Cancel Bind (₹1500)</button>
+      <div class="resp" id="cnc-res"></div>
+    </div>
+
+    <!-- 4. ADD EMAIL -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon add"><i class="fas fa-plus-circle"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--green)">Bind New Email</h2>
+          <div class="cost" style="color:var(--green)">Cost: ₹1000</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div id="ae-s1">
+        <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="ae-tok" placeholder="Enter 64-character access token"/></div>
+        <div class="fg"><label><i class="fas fa-envelope"></i> New Email</label><input class="fc" id="ae-email" type="email" placeholder="new@example.com"/></div>
+        <div class="emsg" id="ae-e1"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-add" onclick="aeS1()" id="ae-b1"><i class="fas fa-paper-plane"></i> Send OTP (₹1000)</button>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-hidden" id="ae-s2">
+        <div class="fg"><label><i class="fas fa-hash"></i> OTP (from new email)</label><input class="fc" id="ae-otp" placeholder="Enter OTP..."/></div>
+        <div class="fg"><label><i class="fas fa-shield-alt"></i> Security Code</label><input class="fc" id="ae-sec" placeholder="Enter security code..."/></div>
+        <div class="emsg" id="ae-e2"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-add" onclick="aeS2()" id="ae-b2"><i class="fas fa-check"></i> Confirm Email Bind</button>
+      </div>
+      <div class="resp" id="ae-res"></div>
+    </div>
+
+    <!-- 5. CHECK BIND INFO -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon check"><i class="fas fa-search"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--blue)">Check Bind Info</h2>
+          <div class="cost" style="color:var(--blue)">Cost: ₹500</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="chk-tok" placeholder="Enter 64-character access token"/></div>
+      <div class="emsg" id="chk-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="btn btn-check" onclick="doCheck()" id="chk-b"><i class="fas fa-search"></i> Check Now (₹500)</button>
+      <div class="resp" id="chk-res"></div>
+    </div>
+
+    <!-- 6. UNBIND with CODE -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon unbind"><i class="fas fa-unlock"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--red)">Unbind (Security Code)</h2>
+          <div class="cost" style="color:var(--red)">Cost: ₹1500</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="uc-tok" placeholder="Enter 64-character access token"/></div>
+      <div class="fg"><label><i class="fas fa-lock"></i> Security Code</label><input class="fc" id="uc-sec" type="password" placeholder="Enter security code..."/></div>
+      <div class="emsg" id="uc-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="btn btn-unbind" onclick="doUnbindCode()" id="uc-b"><i class="fas fa-unlock-alt"></i> Create Unbind Request (₹1500)</button>
+      <div class="resp" id="uc-res"></div>
+    </div>
+
+    <!-- 7. UNBIND with OTP -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon unbind"><i class="fas fa-sign-out-alt"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--red)">Unbind (OTP / Forgot Code)</h2>
+          <div class="cost" style="color:var(--red)">Cost: ₹3000</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div id="uo-s1">
+        <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="uo-tok" placeholder="Enter 64-character access token"/></div>
+        <div class="fg"><label><i class="fas fa-envelope"></i> Current Email</label><input class="fc" id="uo-email" type="email" placeholder="current@example.com"/></div>
+        <div class="emsg" id="uo-e1"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-unbind" onclick="uoS1()" id="uo-b1"><i class="fas fa-paper-plane"></i> Send OTP (₹3000)</button>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-hidden" id="uo-s2">
+        <div class="fg"><label><i class="fas fa-hash"></i> OTP</label><input class="fc" id="uo-otp" placeholder="Enter OTP from email..."/></div>
+        <div class="emsg" id="uo-e2"><i class="fas fa-exclamation-circle"></i><span></span></div>
+        <button class="btn btn-unbind" onclick="uoS2()" id="uo-b2"><i class="fas fa-check"></i> Create Unbind Request</button>
+      </div>
+      <div class="resp" id="uo-res"></div>
+    </div>
+
+    <!-- 8. CHECK LINKS -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon links"><i class="fas fa-link"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--purple)">Check Platform Links</h2>
+          <div class="cost" style="color:var(--purple)">Cost: ₹500</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="cl-tok" placeholder="Enter 64-character access token"/></div>
+      <div class="emsg" id="cl-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="btn btn-links" onclick="doCheckLinks()" id="cl-b"><i class="fas fa-link"></i> Check Links (₹500)</button>
+      <div class="resp" id="cl-res"></div>
+    </div>
+
+    <!-- 9. REVOKE TOKEN -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="op-icon revoke"><i class="fas fa-ban"></i></div>
+        <div class="card-info">
+          <h2 style="color:var(--muted)">Revoke Token</h2>
+          <div class="cost" style="color:var(--muted)">Cost: ₹500</div>
+          <div class="contact-links">
+            <a href="https://wa.me/916375056527" target="_blank" class="cl"><i class="fab fa-whatsapp" style="color:#25d366"></i> WhatsApp</a>
+            <a href="https://t.me/tamilanda" target="_blank" class="cl"><i class="fab fa-telegram-plane" style="color:#2ca5e0"></i> Telegram</a>
+          </div>
+        </div>
+      </div>
+      <div class="fg"><label><i class="fas fa-fingerprint"></i> Access Token</label><input class="fc" id="rt-tok" placeholder="Enter access token to revoke..."/></div>
+      <div class="emsg" id="rt-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <button class="btn btn-revoke" onclick="doRevoke()" id="rt-b"><i class="fas fa-ban"></i> Revoke Token (₹500)</button>
+      <div class="resp" id="rt-res"></div>
+    </div>
+
+    <!-- Pricing Info -->
+    <div class="card" style="margin-top:24px">
+      <div class="sec-hdr" style="margin-bottom:16px"><i class="fas fa-tag"></i><h2>Operation Pricing</h2></div>
+      <div class="pricing-grid">
+        <div class="pi"><div class="pi-icon" style="background:rgba(255,69,0,.15)"><i class="fas fa-code" style="color:#ff4500"></i></div><div class="pi-name">Rebind (Code)</div><div class="pi-price">₹3000</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(255,69,0,.15)"><i class="fas fa-envelope" style="color:#ff4500"></i></div><div class="pi-name">Rebind (OTP)</div><div class="pi-price">₹3000</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(245,158,11,.15)"><i class="fas fa-times" style="color:var(--yellow)"></i></div><div class="pi-name">Cancel Bind</div><div class="pi-price">₹1500</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(16,185,129,.15)"><i class="fas fa-plus" style="color:var(--green)"></i></div><div class="pi-name">Add Email</div><div class="pi-price">₹1000</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(59,130,246,.15)"><i class="fas fa-search" style="color:var(--blue)"></i></div><div class="pi-name">Check Bind</div><div class="pi-price">₹500</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(239,68,68,.15)"><i class="fas fa-unlock" style="color:var(--red)"></i></div><div class="pi-name">Unbind (Code)</div><div class="pi-price">₹1500</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(239,68,68,.15)"><i class="fas fa-sign-out-alt" style="color:var(--red)"></i></div><div class="pi-name">Unbind (OTP)</div><div class="pi-price">₹3000</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(139,92,246,.15)"><i class="fas fa-link" style="color:var(--purple)"></i></div><div class="pi-name">Check Links</div><div class="pi-price">₹500</div></div>
+        <div class="pi"><div class="pi-icon" style="background:rgba(107,114,128,.15)"><i class="fas fa-ban" style="color:var(--muted)"></i></div><div class="pi-name">Revoke Token</div><div class="pi-price">₹500</div></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card" style="margin-top:16px" id="history-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+        <div class="sec-hdr" style="margin-bottom:0"><i class="fas fa-history"></i><h2>Operation History</h2></div>
+        <button class="btn btn-ghost btn-sm" onclick="loadHistory()"><i class="fas fa-sync"></i> Refresh</button>
+      </div>
+      <div id="hist-list"><div style="text-align:center;padding:28px;color:var(--muted);font-size:.85rem">Loading...</div></div>
+    </div>
+
+    <!-- Admin -->
+    <div class="card" id="admin-card" style="display:none;margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px">
+        <div class="sec-hdr" style="margin-bottom:0"><i class="fas fa-cog"></i><h2>Admin Panel</h2></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="aLoad('stats')">Stats</button>
+          <button class="btn btn-ghost btn-sm" onclick="aLoad('users')">Users</button>
+          <button class="btn btn-ghost btn-sm" onclick="aLoad('ops')">Operations</button>
+          <button class="btn btn-ghost btn-sm" onclick="aLoad('payments')" id="admin-pay-btn">Payments <span id="admin-pay-badge" style="display:none;background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;font-size:.65rem;margin-left:4px">0</span></button>
+          <button class="btn btn-ghost btn-sm" onclick="aLoad('upi-settings')">UPI Settings</button>
+        </div>
+      </div>
+      <div id="admin-body"><div style="color:var(--muted);font-size:.83rem">Select a tab above.</div></div>
+    </div>
+
+  </div><!-- /tc-op -->
+
+  <!-- ════════ ACCESS TOKEN TAB ════════ -->
+  <div class="tab-content" id="tc-token">
+
+    <!-- Token Forge Premium Card -->
+    <div class="token-premium-card">
+      <div class="token-premium-icon"><i class="fas fa-magic"></i></div>
+      <div class="token-premium-title">Token Forge</div>
+      <div class="token-premium-sub">Extract Access Tokens Instantly • 100% Secure</div>
+      <div class="token-stats">
+        <div class="ts"><i class="fas fa-bolt"></i><span>Instant Extraction</span></div>
+        <div class="ts"><i class="fas fa-shield-alt"></i><span>Secure Processing</span></div>
+        <div class="ts"><i class="fas fa-infinity"></i><span>Free Service</span></div>
+      </div>
+    </div>
+
+    <!-- Social Login Section -->
+    <div class="social-section">
+      <h3><i class="fas fa-sign-in-alt" style="color:var(--accent);margin-right:8px"></i>Login with Social Account</h3>
+      <p>Click any platform below to get the authentication URL</p>
+      <div class="social-grid" id="social-grid">
+        <div style="color:var(--muted);font-size:.8rem;grid-column:1/-1;text-align:center;padding:12px">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Auto Extract -->
+    <div class="manual-section">
+      <h3><i class="fas fa-bolt" style="color:var(--accent)"></i> Auto Extract Token</h3>
+      <div class="extract-row">
+        <input id="auto-url" placeholder="Paste discstore.recargajogo.com.br/?eat=... URL here..."/>
+        <button class="btn btn-orange" onclick="doAutoExtract()" id="auto-b"><i class="fas fa-bolt"></i> Extract</button>
+      </div>
+      <div class="token-result-box" id="auto-result"></div>
+    </div>
+
+    <!-- Manual Parse -->
+    <div class="manual-section">
+      <h3><i class="fas fa-search" style="color:var(--accent)"></i> Manual URL Parser</h3>
+      <div class="extract-row">
+        <input id="manual-url" placeholder="Paste full callback URL to parse..."/>
+        <button class="btn btn-ghost" onclick="doManualExtract()" id="manual-b"><i class="fas fa-code"></i> Parse</button>
+      </div>
+      <div class="token-result-box" id="manual-result"></div>
+    </div>
+
+  </div><!-- /tc-token -->
+
+  <!-- ════════ CONTACT GARENA TAB ════════ -->
+  <div class="tab-content" id="tc-garena">
+
+    <!-- Header -->
+    <div class="sec-hdr"><i class="fas fa-headset"></i><h2>Contact Garena Support</h2></div>
+
+    <!-- Step by Step Guide -->
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-hdr">
+        <div class="op-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)"><i class="fas fa-list-ol"></i></div>
+        <div class="card-info">
+          <div class="card-title" style="color:#8b5cf6">How to Contact Garena Support</div>
+          <div class="card-sub">Step-by-step guide to raise a ticket</div>
+        </div>
+      </div>
+      <div style="padding:0 4px">
+        <div class="garena-steps">
+          <div class="g-step">
+            <div class="g-step-num">1</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Open Garena Support Website</div>
+              <div class="g-step-desc">Go to <a href="https://www.garena.sg/support/" target="_blank" style="color:var(--orange);text-decoration:none;font-weight:600">garena.sg/support <i class="fas fa-external-link-alt" style="font-size:.65rem"></i></a> on your browser. Make sure you are on the official Garena support portal.</div>
+            </div>
+          </div>
+          <div class="g-step">
+            <div class="g-step-num">2</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Select Your Game</div>
+              <div class="g-step-desc">Click on <strong>Free Fire</strong> from the game list on the homepage.</div>
+            </div>
+          </div>
+          <div class="g-step">
+            <div class="g-step-num">3</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Choose a Category</div>
+              <div class="g-step-desc">Select the category that matches your issue — <strong>Account</strong> for bind/email problems, or <strong>Technical</strong> for delivery issues.</div>
+            </div>
+          </div>
+          <div class="g-step">
+            <div class="g-step-num">4</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Click "Submit a Request"</div>
+              <div class="g-step-desc">Scroll down and click the <strong>Submit a Request</strong> button. You will need to sign in or provide your email address.</div>
+            </div>
+          </div>
+          <div class="g-step">
+            <div class="g-step-num">5</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Fill the Form with the Mail Format Below</div>
+              <div class="g-step-desc">Use one of the email templates below depending on your issue. Copy the format, fill your details, and paste it into the description field.</div>
+            </div>
+          </div>
+          <div class="g-step">
+            <div class="g-step-num">6</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Attach Proof (Important)</div>
+              <div class="g-step-desc">Attach a screenshot of your Free Fire profile (showing UID + nickname) and any other proof like purchase receipts. More proof = faster response.</div>
+            </div>
+          </div>
+          <div class="g-step">
+            <div class="g-step-num">7</div>
+            <div class="g-step-body">
+              <div class="g-step-title">Submit & Wait</div>
+              <div class="g-step-desc">Submit the ticket. Garena usually responds within <strong>3–7 working days</strong>. Check your email inbox (including spam) for their reply.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mail Format 1: Security code not received / Email unsubscribed -->
+    <div class="sec-hdr" style="margin-top:8px"><i class="fas fa-envelope-open-text"></i><h2>Mail Templates</h2></div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-hdr">
+        <div class="op-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><i class="fas fa-bell-slash"></i></div>
+        <div class="card-info">
+          <div class="card-title" style="color:#f59e0b">Template 1 — Security Code Not Received</div>
+          <div class="card-sub">Use when OTP / security code emails are not arriving</div>
+        </div>
+      </div>
+      <div class="mail-template" id="tmpl1">
+        <div class="mail-label">Subject:</div>
+        <div class="mail-subject">Not Receiving Security Code Email — Request to Re-enable Email Delivery</div>
+        <div class="mail-label" style="margin-top:12px">Body:</div>
+        <div class="mail-body">Dear Garena Support Team,
+
+I am writing to report that I am not receiving the security verification code emails sent to my registered email address. I have checked my spam/junk folder and confirmed the emails are not arriving.
+
+My Account Details:
+• Player Nickname  : [YOUR NICKNAME]
+• Free Fire UID    : [YOUR UID]
+• Registered Email : [YOUR BOUND EMAIL]
+• Region / Server  : [YOUR SERVER e.g. IND]
+
+Issue Description:
+When I attempt to perform a bind/rebind operation, Garena sends a 6-digit verification code to my email. However, I have not been receiving these emails. I believe my email address may have been added to a suppression or unsubscribe list, possibly after clicking an unsubscribe link in a previous Garena email by mistake.
+
+Request:
+Please re-enable email delivery to my registered email address [YOUR BOUND EMAIL] and remove it from any suppression or unsubscribe list so I can receive transactional/security emails from Garena.
+
+I have attached a screenshot of my in-game profile as proof of account ownership.
+
+Thank you for your assistance.
+
+Regards,
+[YOUR NAME]</div>
+        <button class="btn btn-ghost" style="margin-top:12px;width:100%;font-size:.8rem" onclick="copyTemplate('tmpl1')">
+          <i class="fas fa-copy"></i> Copy This Template
+        </button>
+      </div>
+    </div>
+
+    <!-- Mail Format 2: Change / Reset Bound Email -->
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-hdr">
+        <div class="op-icon" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="fas fa-envelope"></i></div>
+        <div class="card-info">
+          <div class="card-title" style="color:#10b981">Template 2 — Change / Reset Bound Email</div>
+          <div class="card-sub">Use when you want to change your bound email through support</div>
+        </div>
+      </div>
+      <div class="mail-template" id="tmpl2">
+        <div class="mail-label">Subject:</div>
+        <div class="mail-subject">Request to Change Bound Email Address on My Free Fire Account</div>
+        <div class="mail-label" style="margin-top:12px">Body:</div>
+        <div class="mail-body">Dear Garena Support Team,
+
+I would like to request a change of the email address currently bound to my Free Fire account. I no longer have access to my previously bound email and need it updated to a new address.
+
+My Account Details:
+• Player Nickname   : [YOUR NICKNAME]
+• Free Fire UID     : [YOUR UID]
+• Currently Bound Email : [OLD EMAIL — if known]
+• New Email to Bind : [YOUR NEW EMAIL]
+• Region / Server   : [YOUR SERVER e.g. IND]
+
+Reason for Change:
+I have lost access to my previously bound email address [OLD EMAIL]. I am unable to receive verification codes from it, which prevents me from performing bind operations through the in-game system.
+
+Proof of Ownership I Can Provide:
+• Screenshot of in-game profile (UID + Nickname)
+• Purchase receipts / top-up history
+• Device information used to play
+
+I request your team to manually update the bound email to [YOUR NEW EMAIL] after verifying my account ownership.
+
+Thank you for your time and support.
+
+Regards,
+[YOUR NAME]</div>
+        <button class="btn btn-ghost" style="margin-top:12px;width:100%;font-size:.8rem" onclick="copyTemplate('tmpl2')">
+          <i class="fas fa-copy"></i> Copy This Template
+        </button>
+      </div>
+    </div>
+
+    <!-- Mail Format 3: Account Recovery (lost email + phone) -->
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-hdr">
+        <div class="op-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626)"><i class="fas fa-user-lock"></i></div>
+        <div class="card-info">
+          <div class="card-title" style="color:#ef4444">Template 3 — Account Recovery (Lost Email + Phone)</div>
+          <div class="card-sub">Use when you have lost access to both bound email and phone number</div>
+        </div>
+      </div>
+      <div class="mail-template" id="tmpl3">
+        <div class="mail-label">Subject:</div>
+        <div class="mail-subject">Urgent — Account Recovery Request, Lost Access to Bound Email and Phone</div>
+        <div class="mail-label" style="margin-top:12px">Body:</div>
+        <div class="mail-body">Dear Garena Support Team,
+
+I am writing urgently regarding my Free Fire account. I have lost access to both my bound email address and my previously registered phone number, and I am unable to recover my account through the standard in-game process.
+
+My Account Details:
+• Player Nickname        : [YOUR NICKNAME]
+• Free Fire UID          : [YOUR UID]
+• Previously Bound Email : [OLD EMAIL — if remembered]
+• Region / Server        : [YOUR SERVER e.g. IND]
+• Platform               : [Android / iOS / Facebook / etc.]
+
+Situation:
+• I no longer have access to the email address bound to this account
+• I no longer have access to the phone number linked to this account
+• I cannot receive OTP or security codes through any of the registered contact methods
+
+Proof of Ownership I Can Provide:
+• Screenshot of in-game profile showing my UID and Nickname
+• Top-up / diamond purchase receipts
+• Previous login device details
+• Old screenshots or gameplay history
+
+I am the legitimate owner of this account and I request your team to verify my identity through the above proof and assist me in recovering access and resetting the bound contact information.
+
+New Email I Want to Bind: [YOUR NEW EMAIL]
+
+Thank you for understanding. I look forward to your response.
+
+Regards,
+[YOUR NAME]</div>
+        <button class="btn btn-ghost" style="margin-top:12px;width:100%;font-size:.8rem" onclick="copyTemplate('tmpl3')">
+          <i class="fas fa-copy"></i> Copy This Template
+        </button>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="card" style="margin-bottom:8px;border-color:rgba(249,115,22,.25)">
+      <div class="card-hdr">
+        <div class="op-icon" style="background:linear-gradient(135deg,#f97316,#ea580c)"><i class="fas fa-lightbulb"></i></div>
+        <div class="card-info">
+          <div class="card-title" style="color:var(--orange)">Tips for Faster Resolution</div>
+          <div class="card-sub">Follow these to get a quicker response from Garena</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:0 4px">
+        <div class="gtip"><i class="fas fa-check-circle" style="color:#10b981;margin-right:8px;flex-shrink:0"></i>Always include your exact UID and nickname — no UID = no action</div>
+        <div class="gtip"><i class="fas fa-check-circle" style="color:#10b981;margin-right:8px;flex-shrink:0"></i>Attach a clear screenshot of your in-game profile every time</div>
+        <div class="gtip"><i class="fas fa-check-circle" style="color:#10b981;margin-right:8px;flex-shrink:0"></i>Include purchase receipts — they are the strongest proof of ownership</div>
+        <div class="gtip"><i class="fas fa-check-circle" style="color:#10b981;margin-right:8px;flex-shrink:0"></i>Write in English — Garena global support responds faster to English tickets</div>
+        <div class="gtip"><i class="fas fa-check-circle" style="color:#10b981;margin-right:8px;flex-shrink:0"></i>Do not submit multiple tickets for the same issue — it resets your queue position</div>
+        <div class="gtip"><i class="fas fa-clock" style="color:#f59e0b;margin-right:8px;flex-shrink:0"></i>Response time is usually <strong>3–7 working days</strong> — check spam folder for their reply</div>
+      </div>
+    </div>
+
+  </div><!-- /tc-garena -->
+
+</div><!-- /container -->
+
+<!-- Add Balance / Recharge (hidden section, shown via nav) -->
+<div id="recharge-wrap" style="display:none">
+  <div class="card">
+      <div class="sec-hdr"><i class="fas fa-wallet"></i><h2>Add Balance</h2></div>
+      <!-- Balance display -->
+      <div class="balance-big">
+        <div>
+          <div class="bal-lbl">Current Balance</div>
+          <div class="bal-amount">₹<span id="bal-amount">0</span></div>
+          <div class="bal-user" id="bal-user"></div>
+        </div>
+      </div>
+
+      <!-- UPI Payment Section -->
+      <div class="upi-card" id="upi-pay-section">
+        <div class="upi-card-title"><i class="fas fa-mobile-alt"></i> Pay via UPI</div>
+        <div id="upi-id-display">
+          <div style="color:var(--muted);font-size:.83rem;text-align:center;padding:8px">Loading UPI details...</div>
+        </div>
+        <div id="upi-pay-form" style="display:none">
+          <div style="font-size:.8rem;color:var(--text2);margin-bottom:10px"><i class="fas fa-info-circle" style="color:var(--blue);margin-right:5px"></i>Pay the amount to UPI ID above, then fill in the details below.</div>
+          <!-- Quick amount buttons -->
+          <div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Quick Amount</div>
+          <div class="quick-amounts" id="quick-amounts">
+            <button class="qa-btn" onclick="setPayAmt(500)">₹500</button>
+            <button class="qa-btn" onclick="setPayAmt(1000)">₹1000</button>
+            <button class="qa-btn" onclick="setPayAmt(1500)">₹1500</button>
+            <button class="qa-btn" onclick="setPayAmt(3000)">₹3000</button>
+            <button class="qa-btn" onclick="setPayAmt(5000)">₹5000</button>
+          </div>
+          <div class="fg" style="margin-top:14px"><label><i class="fas fa-rupee-sign"></i> Amount Paid (₹)</label><input class="fc" id="pay-amount" type="number" min="1" placeholder="Enter exact amount you paid"/></div>
+          <div class="fg"><label><i class="fas fa-hashtag"></i> UTR / Transaction ID</label><input class="fc" id="pay-utr" placeholder="12-digit UTR or transaction ID"/></div>
+          <div class="emsg" id="pay-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+          <div class="resp" id="pay-ok"></div>
+          <button class="btn btn-orange" onclick="doSubmitPayment()" id="pay-submit-btn"><i class="fas fa-paper-plane"></i> Submit Payment Request</button>
+        </div>
+      </div>
+
+      <!-- My Payment Requests -->
+      <div style="margin-bottom:18px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="font-size:.82rem;font-weight:700;color:var(--text2);display:flex;align-items:center;gap:6px"><i class="fas fa-clock" style="color:var(--accent)"></i> My Payment Requests</div>
+          <button class="btn btn-ghost btn-sm" style="padding:5px 12px;font-size:.75rem" onclick="loadMyPayments()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+        <div id="my-payments-list"><div style="color:var(--muted);font-size:.82rem;text-align:center;padding:12px">Loading...</div></div>
+      </div>
+
+      <div class="pmt-divider"><span>Or Use Recharge Code</span></div>
+
+      <div class="fg"><label><i class="fas fa-ticket-alt"></i> Recharge Code</label><input class="fc" id="rc-code" placeholder="e.g. TAMILANDA1000"/></div>
+      <div class="emsg" id="rc-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+      <div class="resp" id="rc-ok"></div>
+      <button class="btn btn-ghost" onclick="doRecharge()"><i class="fas fa-plus"></i> Add Balance via Code</button>
+    </div>
+  </div>
+</div>
+
+<!-- Garena ID Login Modal -->
+<div id="garena-id-modal" style="position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:900;padding:16px;backdrop-filter:blur(6px)">
+  <div style="background:var(--card);border:1px solid var(--border2);border-radius:24px;padding:32px 28px;width:440px;max-width:100%;box-shadow:0 30px 60px rgba(0,0,0,.7);position:relative">
+    <button onclick="closeGidModal()" style="position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer"><i class="fas fa-times"></i></button>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+      <div style="width:52px;height:52px;border-radius:16px;background:rgba(249,115,22,.15);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0"><i class="fas fa-gamepad" style="color:var(--accent)"></i></div>
+      <div>
+        <div style="font-size:1.1rem;font-weight:800;color:var(--text)">Garena ID Login</div>
+        <div style="font-size:.82rem;color:var(--text2);margin-top:3px">Login with your Garena username &amp; password</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0;margin-bottom:20px;background:var(--bg2);border-radius:14px;overflow:hidden;border:1px solid var(--border2)">
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border2)">
+        <div style="width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">1</div>
+        <div style="font-size:.83rem;color:var(--text2);line-height:1.5">Enter your <strong style="color:var(--text)">Garena account username or email</strong> and password below.</div>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px">
+        <div style="width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">2</div>
+        <div style="font-size:.83rem;color:var(--text2);line-height:1.5">Your token will be extracted <strong style="color:var(--text)">automatically</strong> — no URL copy needed.</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+      <input id="gid-account" class="fc" placeholder="Garena username or email" style="background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:13px 14px;color:var(--text);font-size:.88rem;font-family:inherit;outline:none"/>
+      <div style="position:relative">
+        <input id="gid-password" class="fc" type="password" placeholder="Garena password" style="background:var(--bg2);border:1.5px solid var(--border2);border-radius:12px;padding:13px 44px 13px 14px;color:var(--text);font-size:.88rem;font-family:inherit;outline:none;width:100%;box-sizing:border-box"/>
+        <button onclick="toggleGidPw()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:.95rem" id="gid-pw-eye"><i class="fas fa-eye"></i></button>
+      </div>
+    </div>
+    <div class="emsg" id="gid-e"><i class="fas fa-exclamation-circle"></i><span></span></div>
+    <div class="resp" id="gid-ok"></div>
+    <button class="btn btn-orange" style="width:100%;padding:14px;font-size:.95rem;margin-top:4px" onclick="doGidLogin()" id="gid-btn"><i class="fas fa-sign-in-alt"></i> Login &amp; Get Token</button>
+    <div style="margin-top:14px;font-size:.76rem;color:var(--muted);text-align:center"><i class="fas fa-shield-alt" style="margin-right:4px;color:var(--green)"></i>Your credentials are used only for Garena authentication and are never stored.</div>
+  </div>
+</div>
+
+<script>
+let TOKEN = localStorage.getItem('tb') || null, USER = null;
+let _rbo_ident=null, _rbo_ntok=null, _rbo_nmail=null;
+
+const OP_NAMES = {
+  check_recovery_email:'Check Bind Info',cancel_recovery_email:'Cancel Bind',
+  add_recovery_email:'Add Email',rebind_email_code:'Rebind (Code)',
+  rebind_email_otp:'Rebind (OTP)',unbind_with_code:'Unbind (Code)',
+  unbind_without_code:'Unbind (OTP)',check_platforms:'Check Links',revoke_token:'Revoke Token'
+};
+
+// ── INIT ──────────────────────────────────────────────────
+async function boot() {
+  if (TOKEN) {
+    const ok = await fetchMe();
+    if (ok) { showApp(); loadSocialLinks(); loadHistory(); return; }
+    TOKEN = null; localStorage.removeItem('tb');
+  }
+  hide('loading'); show('auth-screen');
+}
+
+async function fetchMe() {
+  try {
+    const r = await api('GET','/api/auth/me');
+    if (!r.ok) return false;
+    USER = await r.json(); renderUser(); return true;
+  } catch { return false; }
+}
+
+function showApp() {
+  hide('loading'); hide('auth-screen');
+  show('main-nav'); show('main-wrap');
+  if (USER?.username==='tamilanda') {
+    show('admin-card');
+    aLoad('stats');
+  }
+}
+
+function renderUser() {
+  setH('nav-bal', fmt(USER.balance));
+  setH('bal-amount', fmt(USER.balance));
+  setH('bal-user','Logged in as @'+USER.username);
+}
+
+async function refreshBal() {
+  const r = await api('GET','/api/auth/me');
+  if (r.ok) { USER = await r.json(); renderUser(); }
+}
+
+// ── API HELPER ─────────────────────────────────────────────
+function api(m, p, b) {
+  return fetch(p, {
+    method:m,
+    headers:{'Content-Type':'application/json',...(TOKEN?{'Authorization':'Bearer '+TOKEN}:{})},
+    ...(b?{body:JSON.stringify(b)}:{})
+  });
+}
+
+// ── DOM HELPERS ────────────────────────────────────────────
+const g = id => (document.getElementById(id)?.value||'').trim();
+const setH = (id, h) => { const e=document.getElementById(id); if(e) e.innerHTML=h; };
+function show(id) { const e=document.getElementById(id); if(e) e.style.display=''; }
+function hide(id) { const e=document.getElementById(id); if(e) e.style.display='none'; }
+function fmt(n) { return Number(n).toLocaleString('en-IN'); }
+function pf(id, v) { const e=document.getElementById(id); if(e){e.value=v;atab('login');} }
+
+function err(id, msg) {
+  const e = document.getElementById(id);
+  if (!e) return;
+  if (msg) { e.style.display='flex'; e.querySelector('span').textContent=msg; }
+  else e.style.display='none';
+}
+
+function btn(id, loading) {
+  const b=document.getElementById(id); if(!b)return;
+  b.disabled=!!loading;
+  if(loading){b._t=b.innerHTML;b.innerHTML='<span class="spin"></span> Processing...';}
+  else if(b._t){b.innerHTML=b._t;}
+}
+
+function toast(msg, type='ok') {
+  const c=document.getElementById('toast-container');
+  const d=document.createElement('div');
+  d.className='toast '+type;
+  d.innerHTML=`<i class="fas ${type==='ok'?'fa-check-circle':'fa-times-circle'}" style="color:${type==='ok'?'var(--green)':'var(--red)'}"></i>${msg}`;
+  c.appendChild(d);
+  setTimeout(()=>d.remove(),3000);
+}
+
+function showResp(id, {ok, rows, msg, ms}) {
+  const el=document.getElementById(id); if(!el) return;
+  el.className='resp show '+(ok?'ok':'fail');
+  const ic=ok?'fa-check-circle':'fa-times-circle';
+  let h=`<div class="resp-head ${ok?'ok':'fail'}"><i class="fas ${ic}"></i>${ok?'Success':'Failed'}</div>`;
+  if(msg) h+=`<div class="resp-msg">${msg}</div>`;
+  if(rows?.length) {
+    if(msg) h+='<div style="height:10px"></div>';
+    h+=rows.map(([k,v,c])=>`<div class="resp-row"><span class="rk">${k}</span><span class="rv ${c||''}">${v}</span></div>`).join('');
+  }
+  if(ms) h+=`<div class="resp-timing"><i class="fas fa-clock"></i> ${ms}ms</div>`;
+  el.innerHTML=h;
+}
+
+async function call(endpoint, body, {eid, bid, onOk}) {
+  err(eid,''); btn(bid,1);
+  const t0=Date.now();
+  try {
+    const r=await api('POST',endpoint,body);
+    const d=await r.json();
+    if(!r.ok){err(eid,d.error||'Request failed');return false;}
+    await refreshBal();
+    if(onOk) onOk(d, Date.now()-t0);
+    return true;
+  } catch(e){err(eid,'Network error');return false;}
+  finally{btn(bid,0);}
+}
+
+function reveal(id) { const e=document.getElementById(id); if(e) e.className='step-hidden show'; }
+function unreveal(id) { const e=document.getElementById(id); if(e) e.className='step-hidden'; }
+
+// ── AUTH ──────────────────────────────────────────────────
+function atab(t) {
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',t==='login'?i===0:i===1));
+  document.getElementById('af-login').className='aform'+(t==='login'?' on':'');
+  document.getElementById('af-register').className='aform'+(t==='register'?' on':'');
+}
+
+async function doLogin() {
+  const u=g('lu'),p=g('lp');
+  if(!u||!p) return err('le','Fill in all fields');
+  err('le',''); btn('lb',1);
+  try {
+    const r=await api('POST','/api/auth/login',{username:u,password:p});
+    const d=await r.json();
+    if(!r.ok) return err('le',d.error||'Login failed');
+    TOKEN=d.token; USER=d.user; localStorage.setItem('tb',TOKEN);
+    renderUser(); showApp(); loadSocialLinks(); loadHistory();
+  } catch { err('le','Network error'); }
+  finally { btn('lb',0); }
+}
+
+async function doRegister() {
+  const u=g('ru'),e=g('re'),p=g('rp');
+  if(!u||!e||!p) return err('rle','Fill in all fields');
+  err('rle',''); btn('rb',1);
+  try {
+    const r=await api('POST','/api/auth/register',{username:u,email:e,password:p});
+    const d=await r.json();
+    if(!r.ok) return err('rle',d.error||'Registration failed');
+    TOKEN=d.token; USER=d.user; localStorage.setItem('tb',TOKEN);
+    renderUser(); showApp(); loadSocialLinks(); loadHistory();
+  } catch { err('rle','Network error'); }
+  finally { btn('rb',0); }
+}
+
+async function doLogout() {
+  try{await api('POST','/api/auth/logout');}catch{}
+  TOKEN=null;USER=null;localStorage.removeItem('tb');
+  hide('main-nav');hide('main-wrap');hide('recharge-wrap');
+  show('auth-screen');
+}
+
+document.addEventListener('keydown',e=>{
+  const as=document.getElementById('auth-screen');
+  if(e.key==='Enter'&&as&&as.style.display!=='none'){
+    document.getElementById('af-login').classList.contains('on')?doLogin():doRegister();
+  }
+});
+
+// ── TAB SWITCHER ──────────────────────────────────────────
+function switchMainTab(tab) {
+  ['op','token','garena'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('active',t===tab);
+    document.getElementById('tc-'+t).classList.toggle('active',t===tab);
+  });
+  hide('recharge-wrap');
+}
+
+function copyTemplate(id) {
+  const body = document.querySelector('#'+id+' .mail-body');
+  const subj = document.querySelector('#'+id+' .mail-subject');
+  const text = 'Subject: '+subj.innerText+'\n\n'+body.innerText;
+  navigator.clipboard.writeText(text).then(()=>toast('Template copied!','ok')).catch(()=>{
+    const ta=document.createElement('textarea');
+    ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    toast('Template copied!','ok');
+  });
+}
+
+function switchTab(tab) {
+  if(tab==='recharge') {
+    hide('main-wrap');show('recharge-wrap');
+    loadUpiInfo();
+    loadMyPayments();
+  } else {
+    show('main-wrap');hide('recharge-wrap');
+    switchMainTab(tab);
+  }
+}
+
+function showProfile() {
+  if(!USER) return;
+  toast(`@${USER.username} • Balance: ₹${fmt(USER.balance)}`,'ok');
+}
+
+// ── SERVICES ──────────────────────────────────────────────
+
+// 1. Rebind Code - Step 1
+async function rbcS1() {
+  const tok=g('rbc-tok'),sec=g('rbc-sec');
+  if(!tok) return err('rbc-e1','Access token required');
+  if(!sec) return err('rbc-e1','Security code required');
+  err('rbc-e1',''); btn('rbc-b1',1);
+  // Charge step 1 deferred — just show step 2
+  document.getElementById('rbc-tok2').value=tok;
+  document.getElementById('rbc-sec2').value=sec;
+  btn('rbc-b1',0);
+  reveal('rbc-s2');
+}
+
+async function rbcSendOtp() {
+  const tok=document.getElementById('rbc-tok2').value;
+  const nemail=g('rbc-nemail');
+  if(!nemail) return err('rbc-e2a','New email required');
+  err('rbc-e2a',''); btn('rbc-botp',1);
+  try {
+    const r=await api('POST','/api/operations/send-otp',{accessToken:tok,email:nemail});
+    const d=await r.json();
+    if(!r.ok) return err('rbc-e2a',d.error||'Failed to send OTP');
+    toast('OTP sent to '+nemail,'ok');
+    reveal('rbc-otp-field');
+  } catch { err('rbc-e2a','Network error'); }
+  finally { btn('rbc-botp',0); }
+}
+
+async function rbcS2() {
+  const tok=document.getElementById('rbc-tok2').value;
+  const sec=document.getElementById('rbc-sec2').value;
+  const newEmail=g('rbc-nemail'),otp=g('rbc-otp');
+  if(!otp) return err('rbc-e2','OTP required');
+  await call('/api/operations/rebind-email-code',{accessToken:tok,newEmail,otp,securityCode:sec},{
+    eid:'rbc-e2',bid:'rbc-b2',
+    onOk(d,ms){unreveal('rbc-s2');showResp('rbc-res',{ok:true,msg:d.message,ms});toast('Rebind successful!','ok');}
+  });
+}
+
+// 2. Rebind OTP
+async function rboS1() {
+  const tok=g('rbo-tok'),cemail=g('rbo-cemail');
+  if(!tok||!cemail) return err('rbo-e1','All fields required');
+  err('rbo-e1',''); btn('rbo-b1',1);
+  try {
+    const r=await api('POST','/api/operations/rebind-otp/send-old-otp',{accessToken:tok,currentEmail:cemail});
+    const d=await r.json();
+    if(!r.ok) return err('rbo-e1',d.error||'Failed');
+    toast('OTP sent to '+cemail,'ok');
+    reveal('rbo-s2');
+  } catch { err('rbo-e1','Network error'); }
+  finally { btn('rbo-b1',0); }
+}
+
+async function rboS2() {
+  const tok=g('rbo-tok'),cemail=g('rbo-cemail'),oldOtp=g('rbo-ootp'),newEmail=g('rbo-nemail');
+  if(!oldOtp||!newEmail) return err('rbo-e2','All fields required');
+  err('rbo-e2',''); btn('rbo-b2',1);
+  try {
+    const r=await api('POST','/api/operations/rebind-otp/verify-and-send-new',{accessToken:tok,currentEmail:cemail,oldOtp,newEmail});
+    const d=await r.json();
+    if(!r.ok) return err('rbo-e2',d.error||'Failed');
+    _rbo_ident=d.identityToken; _rbo_ntok=tok; _rbo_nmail=newEmail;
+    toast('OTP sent to '+newEmail,'ok');
+    reveal('rbo-s3');
+  } catch { err('rbo-e2','Network error'); }
+  finally { btn('rbo-b2',0); }
+}
+
+async function rboS3() {
+  const newOtp=g('rbo-notp');
+  if(!newOtp) return err('rbo-e3','OTP required');
+  await call('/api/operations/rebind-email-otp',{accessToken:_rbo_ntok,newEmail:_rbo_nmail,newOtp,identityToken:_rbo_ident},{
+    eid:'rbo-e3',bid:'rbo-b3',
+    onOk(d,ms){unreveal('rbo-s2');unreveal('rbo-s3');showResp('rbo-res',{ok:true,msg:d.message,ms});toast('Rebind complete!','ok');}
+  });
+}
+
+// 3. Cancel
+async function doCancel() {
+  const tok=g('cnc-tok');
+  if(!tok) return err('cnc-e','Access token required');
+  await call('/api/operations/cancel-recovery-email',{accessToken:tok},{
+    eid:'cnc-e',bid:'cnc-b',
+    onOk(d,ms){showResp('cnc-res',{ok:true,msg:d.message,ms});}
+  });
+}
+
+// 4. Add Email
+async function aeS1() {
+  const tok=g('ae-tok'),email=g('ae-email');
+  if(!tok||!email) return err('ae-e1','All fields required');
+  await call('/api/operations/add-recovery-email',{accessToken:tok,email},{
+    eid:'ae-e1',bid:'ae-b1',
+    onOk(d,ms){toast('OTP sent to '+email,'ok');reveal('ae-s2');}
+  });
+}
+
+async function aeS2() {
+  const tok=g('ae-tok'),email=g('ae-email'),otp=g('ae-otp'),securityCode=g('ae-sec');
+  if(!otp||!securityCode) return err('ae-e2','All fields required');
+  await call('/api/operations/verify-email',{accessToken:tok,email,otp,securityCode},{
+    eid:'ae-e2',bid:'ae-b2',
+    onOk(d,ms){unreveal('ae-s2');showResp('ae-res',{ok:true,msg:d.message,ms});toast('Email bound!','ok');}
+  });
+}
+
+// 5. Check Bind
+async function doCheck() {
+  const tok=g('chk-tok');
+  if(!tok) return err('chk-e','Access token required');
+  await call('/api/operations/check-recovery-email',{accessToken:tok},{
+    eid:'chk-e',bid:'chk-b',
+    onOk(d,ms){
+      const rows=[
+        ['Bind Status',d.isBound?'✓ Bound':'✗ Not Bound',d.isBound?'g':'r'],
+        d.status&&['Summary',d.status,''],
+        d.status_code!=null&&['Status Code',String(d.status_code),''],
+        d.email&&['Current Email',d.email,'y'],
+        d.email_to_be&&['Pending Email',d.email_to_be,'y'],
+        d.mobile&&['Mobile',d.mobile,'b'],
+        d.countdown&&['Countdown',d.countdown,'b'],
+        d.countdown_seconds!=null&&['Countdown (sec)',String(d.countdown_seconds),''],
+      ].filter(Boolean);
+      showResp('chk-res',{ok:true,rows,ms});
+    }
+  });
+}
+
+// 6. Unbind Code
+async function doUnbindCode() {
+  const tok=g('uc-tok'),securityCode=g('uc-sec');
+  if(!tok||!securityCode) return err('uc-e','All fields required');
+  await call('/api/operations/unbind-with-code',{accessToken:tok,securityCode},{
+    eid:'uc-e',bid:'uc-b',
+    onOk(d,ms){showResp('uc-res',{ok:true,msg:d.message,ms});}
+  });
+}
+
+// 7. Unbind OTP
+async function uoS1() {
+  const tok=g('uo-tok'),currentEmail=g('uo-email');
+  if(!tok||!currentEmail) return err('uo-e1','All fields required');
+  err('uo-e1',''); btn('uo-b1',1);
+  try {
+    const r=await api('POST','/api/operations/unbind-otp/send-otp',{accessToken:tok,currentEmail});
+    const d=await r.json();
+    if(!r.ok) return err('uo-e1',d.error||'Failed');
+    toast('OTP sent to '+currentEmail,'ok');
+    reveal('uo-s2');
+  } catch { err('uo-e1','Network error'); }
+  finally { btn('uo-b1',0); }
+}
+
+async function uoS2() {
+  const tok=g('uo-tok'),currentEmail=g('uo-email'),otp=g('uo-otp');
+  if(!otp) return err('uo-e2','OTP required');
+  await call('/api/operations/unbind-email-otp',{accessToken:tok,currentEmail,otp},{
+    eid:'uo-e2',bid:'uo-b2',
+    onOk(d,ms){unreveal('uo-s2');showResp('uo-res',{ok:true,msg:d.message,ms});}
+  });
+}
+
+// 8. Check Links
+async function doCheckLinks() {
+  const tok=g('cl-tok');
+  if(!tok) return err('cl-e','Access token required');
+  await call('/api/operations/check-platforms',{accessToken:tok},{
+    eid:'cl-e',bid:'cl-b',
+    onOk(d,ms){
+      if(!d.platforms?.length){showResp('cl-res',{ok:true,msg:'No linked platforms found.',ms});return;}
+      const rows=[];
+      d.platforms.forEach(p=>{
+        rows.push([p.name,'✓ Linked','g']);
+        if(p.email) rows.push(['└ Email',p.email,'b']);
+        if(p.nickname) rows.push(['└ Nickname',p.nickname,'']);
+        if(p.uid) rows.push(['└ UID',p.uid,'m']);
+      });
+      showResp('cl-res',{ok:true,rows,ms});
+    }
+  });
+}
+
+// 9. Revoke
+async function doRevoke() {
+  const tok=g('rt-tok');
+  if(!tok) return err('rt-e','Access token required');
+  await call('/api/operations/revoke-token',{accessToken:tok},{
+    eid:'rt-e',bid:'rt-b',
+    onOk(d,ms){showResp('rt-res',{ok:true,msg:d.message,ms});}
+  });
+}
+
+// ── RECHARGE ─────────────────────────────────────────────
+async function doRecharge() {
+  const code=g('rc-code');
+  if(!code) return err('rc-e','Enter a recharge code');
+  err('rc-e',''); hide('rc-ok');
+  try {
+    const r=await api('POST','/api/balance/add',{code});
+    const d=await r.json();
+    if(!r.ok) return err('rc-e',d.error||'Invalid code');
+    USER=d; renderUser();
+    const el=document.getElementById('rc-ok');
+    el.className='resp show ok';
+    el.innerHTML=`<div class="resp-head ok"><i class="fas fa-check-circle"></i>Balance Added!</div><div class="resp-msg">New balance: <strong>₹${fmt(d.balance)}</strong></div>`;
+    document.getElementById('rc-code').value='';
+    toast('Balance added successfully!','ok');
+  } catch { err('rc-e','Network error'); }
+}
+
+// ── UPI PAYMENT ───────────────────────────────────────────
+let _currentUpiId = null;
+
+async function loadUpiInfo() {
+  try {
+    const r = await fetch('/api/settings/upi');
+    const d = await r.json();
+    _currentUpiId = d.upiId;
+    const disp = document.getElementById('upi-id-display');
+    const form = document.getElementById('upi-pay-form');
+    if (!d.upiId) {
+      disp.innerHTML = `<div style="color:var(--muted);font-size:.83rem;text-align:center;padding:8px 0"><i class="fas fa-info-circle" style="margin-right:5px"></i>UPI payment not yet configured. Please contact admin.</div>`;
+      if(form) form.style.display = 'none';
+    } else {
+      disp.innerHTML = `
+        <div style="font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Pay to this UPI ID</div>
+        <div class="upi-id-row">
+          <div class="upi-id-val">${d.upiId}</div>
+          <button class="upi-copy-btn" onclick="copyUpi()"><i class="fas fa-copy"></i> Copy</button>
+        </div>`;
+      if(form) form.style.display = 'block';
+    }
+  } catch {
+    document.getElementById('upi-id-display').innerHTML = `<div style="color:var(--red);font-size:.82rem;text-align:center;padding:8px">Failed to load UPI info.</div>`;
+  }
+}
+
+function copyUpi() {
+  if (!_currentUpiId) return;
+  navigator.clipboard.writeText(_currentUpiId).then(() => toast('UPI ID copied!', 'ok')).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = _currentUpiId; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    toast('UPI ID copied!', 'ok');
+  });
+}
+
+function setPayAmt(val) {
+  document.getElementById('pay-amount').value = val;
+  document.querySelectorAll('.qa-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+async function doSubmitPayment() {
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  const utrNumber = g('pay-utr').trim();
+  err('pay-e',''); hide('pay-ok');
+  if (!amount || amount <= 0) return err('pay-e','Enter a valid amount');
+  if (!utrNumber || utrNumber.length < 6) return err('pay-e','Enter a valid UTR/Transaction ID (min 6 characters)');
+  const submitBtn = document.getElementById('pay-submit-btn');
+  submitBtn.disabled = true; submitBtn.innerHTML = '<span class="spin"></span> Submitting...';
+  try {
+    const r = await api('POST', '/api/payments/submit', { amount, utrNumber });
+    const d = await r.json();
+    if (!r.ok) { err('pay-e', d.error || 'Submission failed'); return; }
+    const el = document.getElementById('pay-ok');
+    el.className = 'resp show ok';
+    el.innerHTML = `<div class="resp-head ok"><i class="fas fa-check-circle"></i> Payment Request Submitted!</div><div class="resp-msg">₹${fmt(amount)} request sent. Admin will approve shortly and your balance will be credited.</div>`;
+    document.getElementById('pay-amount').value = '';
+    document.getElementById('pay-utr').value = '';
+    document.querySelectorAll('.qa-btn').forEach(b => b.classList.remove('active'));
+    toast('Payment request submitted!', 'ok');
+    loadMyPayments();
+  } catch { err('pay-e', 'Network error. Please try again.'); }
+  finally { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Payment Request'; }
+}
+
+async function loadMyPayments() {
+  const el = document.getElementById('my-payments-list');
+  if (!el) return;
+  el.innerHTML = '<div style="color:var(--muted);font-size:.82rem;text-align:center;padding:10px">Loading...</div>';
+  try {
+    const r = await api('GET', '/api/payments/my-requests');
+    const d = await r.json();
+    if (!d.length) { el.innerHTML = '<div style="color:var(--muted);font-size:.82rem;text-align:center;padding:10px">No payment requests yet.</div>'; return; }
+    el.innerHTML = d.map(p => {
+      const statusCol = p.status==='approved' ? 'var(--green)' : p.status==='rejected' ? 'var(--red)' : 'var(--yellow)';
+      const statusIcon = p.status==='approved' ? 'fa-check-circle' : p.status==='rejected' ? 'fa-times-circle' : 'fa-clock';
+      return `<div class="pay-req-item">
+        <div class="pr-left">
+          <div style="font-weight:700;font-size:.88rem">₹${fmt(p.amount)}</div>
+          <div class="pr-utr">UTR: ${p.utrNumber}</div>
+          ${p.note ? `<div style="font-size:.74rem;color:var(--red);margin-top:2px">${p.note}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          <div style="color:${statusCol};font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:4px;justify-content:flex-end"><i class="fas ${statusIcon}"></i> ${p.status.charAt(0).toUpperCase()+p.status.slice(1)}</div>
+          <div class="pr-date">${new Date(p.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch { el.innerHTML = '<div style="color:var(--red);font-size:.82rem;text-align:center;padding:10px">Failed to load.</div>'; }
+}
+
+// ── ADMIN PAYMENTS ────────────────────────────────────────
+async function aPayApprove(id) {
+  if (!confirm('Approve this payment and credit balance to user?')) return;
+  try {
+    const r = await api('POST', `/api/admin/payments/${id}/approve`);
+    const d = await r.json();
+    if (!r.ok) { toast(d.error||'Failed','fail'); return; }
+    toast(`✓ ₹${fmt(d.creditedAmount)} credited to ${d.username}`, 'ok');
+    aLoad('payments');
+  } catch { toast('Network error','fail'); }
+}
+
+async function aPayReject(id) {
+  const note = prompt('Reason for rejection (optional):') ?? '';
+  try {
+    const r = await api('POST', `/api/admin/payments/${id}/reject`, { note });
+    const d = await r.json();
+    if (!r.ok) { toast(d.error||'Failed','fail'); return; }
+    toast('Payment rejected', 'ok');
+    aLoad('payments');
+  } catch { toast('Network error','fail'); }
+}
+
+async function aSaveUpi() {
+  const val = document.getElementById('admin-upi-input')?.value?.trim();
+  if (!val) return toast('Enter a UPI ID','fail');
+  const r = await api('PUT', '/api/admin/settings/upi', { upiId: val });
+  const d = await r.json();
+  if (r.ok) { toast('UPI ID saved!','ok'); } else { toast(d.error||'Failed','fail'); }
+}
+
+// ── HISTORY ──────────────────────────────────────────────
+async function loadHistory() {
+  setH('hist-list','<div style="text-align:center;padding:28px;color:var(--muted);font-size:.83rem">Loading...</div>');
+  try {
+    const r=await api('GET','/api/operations/history');
+    const d=await r.json();
+    if(!d.length){setH('hist-list','<div style="text-align:center;padding:28px;color:var(--muted);font-size:.83rem">No operations yet.</div>');return;}
+    setH('hist-list', d.map(op=>`
+      <div class="hist-item">
+        <div>
+          <div class="hi-name">${OP_NAMES[op.operationType]||op.operationType}</div>
+          <div class="hi-result">${op.result||'—'}</div>
+        </div>
+        <div class="hi-right">
+          <div class="hi-cost">₹${fmt(op.cost)}</div>
+          <span class="badge ${op.status}">${op.status}</span>
+          <div class="hi-date">${new Date(op.createdAt).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}</div>
+        </div>
+      </div>
+    `).join(''));
+  } catch { setH('hist-list','<div style="text-align:center;padding:28px;color:var(--red);font-size:.83rem">Failed to load.</div>'); }
+}
+
+// ── SOCIAL LINKS ─────────────────────────────────────────
+const SOCIAL_META = {
+  facebook:{icon:'fab fa-facebook-f',color:'#1877f2',bg:'rgba(24,119,242,.15)',name:'Facebook',domain:'Facebook Account'},
+  gmail:   {icon:'fab fa-google',    color:'#ea4335',bg:'rgba(234,67,53,.15)', name:'Gmail',    domain:'Google Account'},
+  vk:      {icon:'fab fa-vk',        color:'#4a76a8',bg:'rgba(74,118,168,.15)',name:'VK',       domain:'VK Account'},
+  twitter: {icon:'fab fa-x-twitter', color:'#ffffff',bg:'rgba(255,255,255,.1)',name:'Twitter/X',domain:'X Account'},
+  apple:   {icon:'fab fa-apple',     color:'#f1f2f6',bg:'rgba(241,242,246,.1)',name:'Apple',    domain:'Apple ID'}
+};
+
+let _socialUrls = {};
+let _activeSocialUrl = '';
+let _activeSocialMeta = null;
+
+async function loadSocialLinks() {
+  try {
+    const r = await fetch('/api/tokens/auth-urls');
+    _socialUrls = await r.json();
+    const html = Object.entries(_socialUrls).map(([k, url]) => {
+      const m = SOCIAL_META[k] || {icon:'fas fa-link', color:'var(--accent)', bg:'rgba(249,115,22,.1)', name:k, domain:''};
+      return `<button class="sgi" onclick="openSocialLogin('${k}')">
+        <i class="${m.icon} si" style="color:${m.color}"></i>
+        <span class="sn">${m.name}</span>
+        ${m.domain ? `<span class="sd">${m.domain}</span>` : ''}
+      </button>`;
+    }).join('');
+    const garenaIdBtn = `<button class="sgi" onclick="openGidModal()" style="border:1.5px solid rgba(249,115,22,.4)">
+      <i class="fas fa-gamepad si" style="color:var(--accent)"></i>
+      <span class="sn">Garena ID</span>
+      <span class="sd">Username/Password</span>
+    </button>`;
+    setH('social-grid', (html || '') + garenaIdBtn);
+  } catch {
+    setH('social-grid','<button class="sgi" onclick="openGidModal()" style="border:1.5px solid rgba(249,115,22,.4)"><i class="fas fa-gamepad si" style="color:var(--accent)"></i><span class="sn">Garena ID</span><span class="sd">Username/Password</span></button>');
+  }
+}
+
+function openSocialLogin(platform) {
+  const url = _socialUrls[platform];
+  if (!url) return;
+  _activeSocialUrl = url;
+  _activeSocialMeta = SOCIAL_META[platform] || {icon:'fas fa-link', color:'var(--accent)', bg:'rgba(249,115,22,.1)', name:platform};
+  const m = _activeSocialMeta;
+  document.getElementById('smodal-icon').innerHTML = `<i class="${m.icon}" style="color:${m.color}"></i>`;
+  document.getElementById('smodal-icon').style.background = m.bg || 'rgba(249,115,22,.15)';
+  document.getElementById('smodal-title').textContent = `Login with ${m.name}`;
+  document.getElementById('smodal-sub').textContent = `Get your Free Fire access token via ${m.name}`;
+  document.getElementById('smodal-plat-name').textContent = m.name + ' account';
+  document.getElementById('smodal-open-btn').innerHTML = `<i class="${m.icon}"></i> Open ${m.name} Login`;
+  document.getElementById('smodal-url-input').value = '';
+  const res = document.getElementById('smodal-result');
+  res.className = 'smodal-result';
+  res.innerHTML = '';
+  document.getElementById('social-modal').classList.add('show');
+}
+
+function closeSocialModal() {
+  document.getElementById('social-modal').classList.remove('show');
+}
+
+function openGidModal() {
+  document.getElementById('gid-account').value='';
+  document.getElementById('gid-password').value='';
+  err('gid-e',''); setH('gid-ok','');
+  btn('gid-btn',0);
+  const m=document.getElementById('garena-id-modal');
+  m.style.display='flex';
+}
+function closeGidModal() {
+  document.getElementById('garena-id-modal').style.display='none';
+}
+function toggleGidPw() {
+  const inp=document.getElementById('gid-password');
+  const eye=document.getElementById('gid-pw-eye');
+  if(inp.type==='password'){inp.type='text';eye.innerHTML='<i class="fas fa-eye-slash"></i>';}
+  else{inp.type='password';eye.innerHTML='<i class="fas fa-eye"></i>';}
+}
+async function doGidLogin() {
+  const account=g('gid-account'), password=g('gid-password');
+  if(!account) return err('gid-e','Enter your Garena username or email');
+  if(!password) return err('gid-e','Enter your password');
+  err('gid-e',''); setH('gid-ok',''); btn('gid-btn',1,'<i class="fas fa-spinner fa-spin"></i> Logging in...');
+  try {
+    const r=await api('POST','/api/tokens/garena-id-login',{account,password});
+    const d=await r.json();
+    if(!r.ok) { btn('gid-btn',0); return err('gid-e', d.error||'Login failed'); }
+    btn('gid-btn',0);
+    const tok=d.accessToken;
+    setH('gid-ok',`<div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:12px;padding:14px 16px;margin-top:4px">
+      <div style="font-size:.75rem;color:var(--green);font-weight:700;margin-bottom:6px"><i class="fas fa-check-circle"></i> Token Extracted!</div>
+      <div style="font-family:monospace;font-size:.78rem;word-break:break-all;color:var(--text);background:rgba(0,0,0,.3);padding:8px 10px;border-radius:8px;margin-bottom:10px">${tok}</div>
+      ${d.nickname?`<div style="font-size:.78rem;color:var(--text2);margin-bottom:8px"><i class="fas fa-user" style="margin-right:5px"></i>${d.nickname}${d.uid?' • UID: '+d.uid:''}</div>`:''}
+      <button class="btn btn-orange btn-sm" style="padding:8px 16px;font-size:.8rem" onclick="fillAllTokens('${tok}');closeGidModal();toast('Token filled!','ok')"><i class="fas fa-fill-drip"></i> Use This Token</button>
+    </div>`);
+  } catch { btn('gid-btn',0); err('gid-e','Network error — please try again'); }
+}
+
+function openSocialPopup() {
+  if (_activeSocialUrl) window.open(_activeSocialUrl, '_blank', 'noopener');
+  document.getElementById('smodal-url-input').focus();
+}
+
+function onSmodalUrlInput() {
+  const val = document.getElementById('smodal-url-input').value.trim();
+  if (val.length > 30 && (val.startsWith('http://') || val.startsWith('https://'))) {
+    doSmodalExtract();
+  }
+}
+
+async function doSmodalExtract() {
+  const url = document.getElementById('smodal-url-input').value.trim();
+  const res = document.getElementById('smodal-result');
+  if (!url) { res.className='smodal-result show'; res.innerHTML='<span style="color:var(--red)"><i class="fas fa-exclamation-circle"></i> Please paste the callback URL first.</span>'; return; }
+  const btn = document.getElementById('smodal-extract-btn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  res.className = 'smodal-result show';
+  res.innerHTML = '<span style="color:var(--muted);font-size:.83rem"><i class="fas fa-spinner fa-spin"></i> Extracting token...</span>';
+  try {
+    // Try auto-extract first (for Kiosgamer URLs), then fallback to manual parse
+    let token = null, extra = '';
+    if (url.includes('kiosgamer') || url.includes('auto')) {
+      const r = await api('POST', '/api/tokens/auto-extract', {url});
+      const d = await r.json();
+      if (r.ok && d.accessToken) {
+        token = d.accessToken;
+        if (d.nickname) extra += `<div style="margin-top:6px;font-size:.8rem;color:var(--text2)"><i class="fas fa-user" style="color:var(--accent);margin-right:5px"></i>Nickname: <strong style="color:var(--text)">${d.nickname}</strong></div>`;
+        if (d.uid) extra += `<div style="font-size:.8rem;color:var(--text2);margin-top:3px"><i class="fas fa-id-card" style="color:var(--accent);margin-right:5px"></i>UID: <strong style="color:var(--text)">${d.uid}</strong></div>`;
+      }
+    }
+    if (!token) {
+      const r2 = await api('POST', '/api/tokens/extract', {callbackUrl: url});
+      const d2 = await r2.json();
+      if (r2.ok && d2.accessToken) {
+        token = d2.accessToken;
+        if (d2.platform) extra += `<div style="margin-top:6px;font-size:.8rem;color:var(--text2)"><i class="fas fa-globe" style="color:var(--accent);margin-right:5px"></i>Platform: <strong style="color:var(--text)">${d2.platform}</strong></div>`;
+      } else {
+        res.innerHTML = `<span style="color:var(--red)"><i class="fas fa-times-circle"></i> ${d2.error || 'No token found in URL. Make sure you copied the full URL after login.'}</span>`;
+        return;
+      }
+    }
+    res.innerHTML = `
+      <div style="background:var(--bg2);border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:14px">
+        <div style="color:var(--green);font-weight:700;font-size:.88rem;margin-bottom:10px;display:flex;align-items:center;gap:6px"><i class="fas fa-check-circle"></i> Token Extracted Successfully!</div>
+        <div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Access Token</div>
+        <div style="font-family:monospace;font-size:.78rem;color:var(--green);word-break:break-all;background:rgba(0,0,0,.3);padding:10px 12px;border-radius:8px;border:1px solid rgba(16,185,129,.15)">${token}</div>
+        ${extra}
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button onclick="copyToken('${token}')" class="btn btn-ghost btn-sm" style="padding:7px 14px;font-size:.78rem"><i class="fas fa-copy"></i> Copy</button>
+          <button onclick="fillAllTokens('${token}',true);closeSocialModal();" class="btn btn-orange btn-sm" style="padding:7px 14px;font-size:.78rem"><i class="fas fa-paste"></i> Use in Operations</button>
+        </div>
+      </div>`;
+    fillAllTokens(token);
+  } catch { res.innerHTML = '<span style="color:var(--red)"><i class="fas fa-times-circle"></i> Network error. Please try again.</span>'; }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Extract'; }
+}
+
+// Close modal when clicking backdrop
+document.getElementById('social-modal').addEventListener('click', function(e){
+  if(e.target === this) closeSocialModal();
+});
+
+// All operation tab access token field IDs
+const TOKEN_FIELDS = ['rbc-tok','rbo-tok','cnc-tok','ae-tok','chk-tok','uc-tok','uo-tok','cl-tok','rt-tok'];
+
+function fillAllTokens(token, switchTab=false) {
+  TOKEN_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = token;
+  });
+  if (switchTab) switchMainTab('op');
+  toast('Token pasted into all Operation fields!', 'ok');
+}
+
+async function copyToken(token) {
+  try {
+    await navigator.clipboard.writeText(token);
+    toast('Token copied to clipboard!', 'ok');
+  } catch {
+    // fallback for non-secure context
+    const ta = document.createElement('textarea');
+    ta.value = token; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('Token copied!', 'ok');
+  }
+}
+
+function renderTokenResult(el, token, extraHtml='') {
+  el.className='token-result-box show';
+  el.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      <div style="color:var(--green);font-weight:700;display:flex;align-items:center;gap:6px">
+        <i class="fas fa-check-circle"></i> Token Extracted!
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="copyToken('${token}')" class="btn btn-ghost btn-sm" style="padding:6px 12px;font-size:.76rem">
+          <i class="fas fa-copy"></i> Copy
+        </button>
+        <button onclick="fillAllTokens('${token}',true)" class="btn btn-orange btn-sm" style="padding:6px 12px;font-size:.76rem">
+          <i class="fas fa-paste"></i> Use in Operations
+        </button>
+      </div>
+    </div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">Access Token</div>
+    <div class="token-val" style="word-break:break-all;background:rgba(0,0,0,.3);padding:10px 12px;border-radius:8px;border:1px solid rgba(16,185,129,.15)">${token}</div>
+    ${extraHtml}
+  `;
+}
+
+async function doAutoExtract() {
+  const url=g('auto-url');
+  const el=document.getElementById('auto-result');
+  if(!url){el.className='token-result-box show';el.innerHTML='<span style="color:var(--red)">Enter a URL</span>';return;}
+  btn('auto-b',1);
+  try {
+    const r=await api('POST','/api/tokens/auto-extract',{url});
+    const d=await r.json();
+    el.className='token-result-box show';
+    if(!r.ok){el.innerHTML=`<span style="color:var(--red)"><i class="fas fa-times-circle"></i> ${d.error||'Extraction failed'}</span>`;return;}
+    let extra='';
+    if(d.nickname) extra+=`<div style="margin-top:8px;font-size:.82rem;color:var(--text2)"><i class="fas fa-user" style="color:var(--orange);margin-right:5px"></i>Nickname: <strong style="color:var(--text)">${d.nickname}</strong></div>`;
+    if(d.uid) extra+=`<div style="font-size:.82rem;color:var(--text2);margin-top:4px"><i class="fas fa-id-card" style="color:var(--orange);margin-right:5px"></i>UID: <strong style="color:var(--text)">${d.uid}</strong></div>`;
+    renderTokenResult(el, d.accessToken, extra);
+    // Auto-fill all operation fields immediately
+    fillAllTokens(d.accessToken);
+  } catch { el.className='token-result-box show';el.innerHTML='<span style="color:var(--red)">Network error</span>'; }
+  finally { btn('auto-b',0); }
+}
+
+async function doManualExtract() {
+  const url=g('manual-url');
+  const el=document.getElementById('manual-result');
+  if(!url){el.className='token-result-box show';el.innerHTML='<span style="color:var(--red)">Enter a URL</span>';return;}
+  btn('manual-b',1);
+  try {
+    const r=await api('POST','/api/tokens/extract',{callbackUrl:url});
+    const d=await r.json();
+    el.className='token-result-box show';
+    if(!r.ok){el.innerHTML=`<span style="color:var(--red)"><i class="fas fa-times-circle"></i> ${d.error||'Parse failed'}</span>`;return;}
+    const extra=`<div style="margin-top:8px;font-size:.82rem;color:var(--text2)"><i class="fas fa-globe" style="color:var(--orange);margin-right:5px"></i>Platform: <strong style="color:var(--text)">${d.platform||'Unknown'}</strong></div>`;
+    renderTokenResult(el, d.accessToken, extra);
+    // Auto-fill all operation fields immediately
+    fillAllTokens(d.accessToken);
+  } catch { el.className='token-result-box show';el.innerHTML='<span style="color:var(--red)">Network error</span>'; }
+  finally { btn('manual-b',0); }
+}
+
+// ── ADMIN ────────────────────────────────────────────────
+async function aLoad(tab) {
+  setH('admin-body','<div style="color:var(--muted);font-size:.83rem;padding:8px">Loading...</div>');
+  if(tab==='stats'){
+    try {
+      const r=await api('GET','/api/admin/stats');
+      const d=await r.json();
+      setH('admin-body',`<div class="admin-stats">
+        <div class="astat"><div class="astat-val">${d.totalUsers||0}</div><div class="astat-lbl">Total Users</div></div>
+        <div class="astat"><div class="astat-val">${d.totalOperations||0}</div><div class="astat-lbl">Operations</div></div>
+        <div class="astat"><div class="astat-val">₹${fmt(d.totalRevenue||0)}</div><div class="astat-lbl">Revenue</div></div>
+      </div>`);
+    } catch { setH('admin-body','<div style="color:var(--red)">Failed.</div>'); }
+  } else if(tab==='users'){
+    try {
+      const r=await api('GET','/api/admin/users');
+      const d=await r.json();
+      const rows=d.map(u=>`<tr>
+        <td>${u.id}</td><td><strong>${u.username}</strong></td><td>${u.email}</td>
+        <td style="color:var(--yellow)">₹${fmt(u.balance)}</td>
+        <td>
+          <input type="number" id="b${u.id}" value="${u.balance}" min="0"/>
+          <button class="btn btn-ghost btn-sm" style="margin-left:6px;padding:5px 10px" onclick="aSetBal(${u.id})">Set</button>
+        </td>
+        <td>${u.username!=='tamilanda'?`<button class="btn btn-unbind btn-sm" style="padding:5px 10px" onclick="aDel(${u.id})">Del</button>`:''}</td>
+      </tr>`).join('');
+      setH('admin-body',`<div style="overflow-x:auto"><table class="atbl"><thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Balance</th><th>Set Balance</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    } catch { setH('admin-body','<div style="color:var(--red)">Failed.</div>'); }
+  } else if(tab==='ops'){
+    try {
+      const r=await api('GET','/api/admin/operations');
+      const d=await r.json();
+      const rows=d.map(op=>`<tr>
+        <td>${op.id}</td><td>${op.username||op.userId}</td>
+        <td>${OP_NAMES[op.operationType]||op.operationType}</td>
+        <td><span class="badge ${op.status}">${op.status}</span></td>
+        <td style="color:var(--yellow)">₹${fmt(op.cost)}</td>
+        <td>${new Date(op.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}</td>
+      </tr>`).join('');
+      setH('admin-body',`<div style="overflow-x:auto"><table class="atbl"><thead><tr><th>ID</th><th>User</th><th>Operation</th><th>Status</th><th>Cost</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    } catch { setH('admin-body','<div style="color:var(--red)">Failed.</div>'); }
+  } else if(tab==='payments'){
+    try {
+      const r=await api('GET','/api/admin/payments');
+      const d=await r.json();
+      // Update badge
+      const pending=d.filter(p=>p.status==='pending');
+      const badge=document.getElementById('admin-pay-badge');
+      if(badge){badge.textContent=pending.length;badge.style.display=pending.length?'inline':'none';}
+      if(!d.length){setH('admin-body','<div style="color:var(--muted);font-size:.83rem;padding:10px">No payment requests yet.</div>');return;}
+      const rows=d.map(p=>`<tr>
+        <td>${p.id}</td>
+        <td><strong>${p.username||p.userId}</strong></td>
+        <td style="color:var(--accent);font-weight:700">₹${fmt(p.amount)}</td>
+        <td style="font-family:monospace;font-size:.78rem">${p.utrNumber}</td>
+        <td><span class="badge ${p.status}">${p.status}</span></td>
+        <td>${new Date(p.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'})}</td>
+        <td style="white-space:nowrap">${p.status==='pending'?`
+          <button class="pay-action-btn pay-approve" onclick="aPayApprove(${p.id})"><i class="fas fa-check"></i> Approve</button>
+          <button class="pay-action-btn pay-reject" style="margin-left:5px" onclick="aPayReject(${p.id})"><i class="fas fa-times"></i> Reject</button>`
+          : (p.note?`<span style="font-size:.74rem;color:var(--muted)">${p.note}</span>`:'-')}
+        </td>
+      </tr>`).join('');
+      setH('admin-body',`<div style="overflow-x:auto"><table class="atbl"><thead><tr><th>ID</th><th>User</th><th>Amount</th><th>UTR</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    } catch { setH('admin-body','<div style="color:var(--red)">Failed.</div>'); }
+  } else if(tab==='upi-settings'){
+    try {
+      const r=await fetch('/api/settings/upi');
+      const d=await r.json();
+      setH('admin-body',`
+        <div style="max-width:420px">
+          <div style="font-size:.85rem;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:7px"><i class="fas fa-mobile-alt" style="color:var(--green)"></i> Your UPI ID</div>
+          <div style="font-size:.82rem;color:var(--text2);margin-bottom:4px">Users will see this UPI ID in the Top Up page and pay here.</div>
+          ${d.upiId?`<div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:10px 14px;font-family:monospace;color:var(--green);font-weight:700;margin-bottom:10px">${d.upiId}</div>`:'<div style="color:var(--muted);font-size:.82rem;margin-bottom:10px">No UPI ID set yet.</div>'}
+          <div class="upi-setting-row">
+            <input class="upi-setting-input" id="admin-upi-input" placeholder="e.g. yourname@upi or 9876543210@paytm" value="${d.upiId||''}"/>
+            <button class="btn btn-orange btn-sm" style="padding:10px 18px;white-space:nowrap" onclick="aSaveUpi()"><i class="fas fa-save"></i> Save</button>
+          </div>
+          <div style="margin-top:12px;font-size:.78rem;color:var(--muted)"><i class="fas fa-info-circle" style="margin-right:4px"></i>Accepted formats: name@bank, phone@upi, name@paytm, etc.</div>
+        </div>`);
+    } catch { setH('admin-body','<div style="color:var(--red)">Failed.</div>'); }
+  }
+}
+
+async function aSetBal(id) {
+  const bal=parseFloat(document.getElementById('b'+id)?.value);
+  if(isNaN(bal)||bal<0) return alert('Invalid balance');
+  const r=await api('PUT',`/api/admin/users/${id}/balance`,{balance:bal});
+  if(r.ok) aLoad('users'); else {const d=await r.json();alert(d.error||'Failed');}
+}
+
+async function aDel(id) {
+  if(!confirm('Delete this user?')) return;
+  const r=await api('DELETE',`/api/admin/users/${id}`);
+  if(r.ok) aLoad('users'); else {const d=await r.json();alert(d.error||'Failed');}
+}
+
+boot();
+</script>
+</body>
+</html>
