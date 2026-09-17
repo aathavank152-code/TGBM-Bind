@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { eq, and, desc, sql } from "drizzle-orm";
 import {
-  pgTable, text, serial, timestamp, integer, numeric
+  pgTable, text, serial, timestamp, integer, numeric, boolean
 } from "drizzle-orm/pg-core";
 import dotenv from "dotenv";
 
@@ -22,6 +22,7 @@ const usersTable = pgTable("users", {
   email:        text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   balance:      numeric("balance", { precision: 18, scale: 2 }).notNull().default("0"),
+  isBlocked:    boolean("is_blocked").notNull().default(false),
   createdAt:    timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt:    timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -105,6 +106,7 @@ async function requireAuth(req, res, next) {
   }
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, session.userId));
   if (!user) { res.status(401).json({ error: "User not found" }); return; }
+  if (user.isBlocked) { res.status(403).json({ error: "Your account has been blocked. Contact the administrator." }); return; }
   req.userId = user.id;
   req.user   = user;
   next();
@@ -191,22 +193,22 @@ async function refundBalance(userId, amount) {
 }
 
 // ─── GARENA API ENDPOINTS ────────────────────────────────────────────────────
-const CHECK_API               = "https://bindinfocrownx612.vercel.app/check";
+const CHECK_API               = "https://bindinfocrownx612.lovable.app/check";
 const CANCEL_API              = "https://bindcnclcrownx34.vercel.app/cancelbind";
 const ADD_BIND_API            = "https://bindcnclcrownx34.vercel.app/bind";
 const CONFIRM_BIND_API        = "https://bindcnclcrownx34.vercel.app/confirmbind";
-const REBIND_CODE_SEND_OTP    = "https://chngemailcode48.vercel.app/send_otp";
-const REBIND_CODE_VERIFY_OTP  = "https://chngemailcode48.vercel.app/verify_otp";
-const REBIND_CODE_VERIFY_ID   = "https://chngemailcode48.vercel.app/verify_identity";
-const REBIND_CODE_CREATE      = "https://chngemailcode48.vercel.app/create_rebind";
-const REBIND_OTP_SEND_OLD     = "https://chngeforgotcrownx72.vercel.app/otp";
-const REBIND_OTP_VERIFY_OLD   = "https://chngeforgotcrownx72.vercel.app/verify";
-const REBIND_OTP_SEND_NEW     = "https://chngeforgotcrownx72.vercel.app/newotp";
-const REBIND_OTP_VERIFY_NEW   = "https://chngeforgotcrownx72.vercel.app/newverify";
-const REBIND_OTP_CHANGE       = "https://chngeforgotcrownx72.vercel.app/change";
-const UNBIND_CODE_API         = "https://crownxnewkey10010.vercel.app/securityunbind";
-const UNBIND_FORGOT_API       = "https://crownxforgotremove23.vercel.app/forgotunbind";
-const REVOKE_TOKEN_API        = "https://crownxrevoker73.vercel.app/revoke";
+const REBIND_CODE_SEND_OTP    = "https://chngemailcode48.lovable.app/send_otp";
+const REBIND_CODE_VERIFY_OTP  = "https://chngemailcode48.lovable.app/verify_otp";
+const REBIND_CODE_VERIFY_ID   = "https://chngemailcode48.lovable.app/verify_identity";
+const REBIND_CODE_CREATE      = "https://chngemailcode48.lovable.app/create_rebind";
+const REBIND_OTP_SEND_OLD     = "https://chngeforgotcrownx72.lovable.app/otp";
+const REBIND_OTP_VERIFY_OLD   = "https://chngeforgotcrownx72.lovable.app/verify";
+const REBIND_OTP_SEND_NEW     = "https://chngeforgotcrownx72.lovable.app/newotp";
+const REBIND_OTP_VERIFY_NEW   = "https://chngeforgotcrownx72.lovable.app/newverify";
+const REBIND_OTP_CHANGE       = "https://chngeforgotcrownx72.lovable.app/change";
+const UNBIND_CODE_API         = "https://crownxnewkey10010.lovable.app/securityunbind";
+const UNBIND_FORGOT_API       = "https://crownxforgotremove23.lovable.app/forgotunbind";
+const REVOKE_TOKEN_API        = "https://crownxrevoker73.lovable.app/revoke";
 const AUTO_EXTRACT_API        = "https://dakkssh-sigma.vercel.app/auto_extract";
 const GARENA_PLATFORM_API     = "https://100067.connect.garena.com/bind/app/platform/info/get";
 const GARENA_PLATFORM_MAP     = { 3:"Facebook", 8:"Gmail", 10:"iCloud", 5:"VK", 11:"Twitter", 7:"Huawei" };
@@ -223,6 +225,9 @@ app.post("/api/auth/login", async (req, res) => {
   if (!username || !password) { res.status(400).json({ error: "username and password required" }); return; }
   const passwordHash = hashPassword(password);
   const [user] = await db.select().from(usersTable).where(eq(usersTable.username, username));
+  if (user?.isBlocked) {
+    res.status(403).json({ error: "Your account has been blocked. Contact the administrator." }); return;
+  }
   if (!user || user.passwordHash !== passwordHash) {
     res.status(401).json({ error: "Invalid username or password" }); return;
   }
@@ -388,7 +393,7 @@ app.post("/api/tokens/extract", (req, res) => {
 
 // ─── OPERATIONS ROUTES ────────────────────────────────────────────────────────
 
-// 1. Check Recovery Email (₹500) — uses bindinfocrownx612.vercel.app/check (GET)
+// 1. Check Recovery Email (₹500) — uses bindinfocrownx612.lovable.app/check (GET)
 app.post("/api/operations/check-recovery-email", requireAuth, async (req, res) => {
   const { accessToken } = req.body;
   if (!accessToken) { res.status(400).json({ error: "accessToken required" }); return; }
@@ -651,8 +656,41 @@ app.get("/api/admin/stats", requireAuth, requireAdmin, async (req, res) => {
 });
 
 app.get("/api/admin/users", requireAuth, requireAdmin, async (req, res) => {
-  const users = await db.select({ id: usersTable.id, username: usersTable.username, email: usersTable.email, balance: usersTable.balance, createdAt: usersTable.createdAt }).from(usersTable).orderBy(desc(usersTable.createdAt));
+  const users = await db.select({ id: usersTable.id, username: usersTable.username, email: usersTable.email, balance: usersTable.balance, isBlocked: usersTable.isBlocked, createdAt: usersTable.createdAt }).from(usersTable).orderBy(desc(usersTable.createdAt));
   res.json(users.map(u => ({ ...u, balance: parseFloat(u.balance) })));
+});
+
+app.post("/api/admin/users/:id/block", requireAuth, requireAdmin, async (req, res) => {
+  const userId = parseInt(req.params.id);
+  if (isNaN(userId)) { res.status(400).json({ error: "Invalid user id" }); return; }
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) { res.status(404).json({ error: "User not found" }); return; }
+  if (user.username === "tamilanda") { res.status(400).json({ error: "Cannot block the admin account" }); return; }
+  await db.update(usersTable).set({ isBlocked: true, updatedAt: new Date() }).where(eq(usersTable.id, userId));
+  await db.delete(sessionsTable).where(eq(sessionsTable.userId, userId));
+  res.json({ message: "User blocked successfully" });
+});
+
+app.post("/api/admin/users/:id/unblock", requireAuth, requireAdmin, async (req, res) => {
+  const userId = parseInt(req.params.id);
+  if (isNaN(userId)) { res.status(400).json({ error: "Invalid user id" }); return; }
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) { res.status(404).json({ error: "User not found" }); return; }
+  await db.update(usersTable).set({ isBlocked: false, updatedAt: new Date() }).where(eq(usersTable.id, userId));
+  res.json({ message: "User unblocked successfully" });
+});
+
+app.post("/api/admin/users/:id/reset-password", requireAuth, requireAdmin, async (req, res) => {
+  const userId = parseInt(req.params.id);
+  const newPassword = typeof req.body.newPassword === "string" ? req.body.newPassword : "";
+  if (isNaN(userId)) { res.status(400).json({ error: "Invalid user id" }); return; }
+  if (newPassword.length < 8) { res.status(400).json({ error: "New password must be at least 8 characters" }); return; }
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) { res.status(404).json({ error: "User not found" }); return; }
+  if (user.username === "tamilanda") { res.status(400).json({ error: "Use the normal admin password flow for the admin account" }); return; }
+  await db.update(usersTable).set({ passwordHash: hashPassword(newPassword), updatedAt: new Date() }).where(eq(usersTable.id, userId));
+  await db.delete(sessionsTable).where(eq(sessionsTable.userId, userId));
+  res.json({ message: "Password reset successfully. The user must log in again." });
 });
 
 app.put("/api/admin/users/:id/balance", requireAuth, requireAdmin, async (req, res) => {
@@ -802,10 +840,12 @@ async function initializeDatabase() {
         email        TEXT NOT NULL UNIQUE,
         password_hash TEXT NOT NULL,
         balance      NUMERIC(18,2) NOT NULL DEFAULT 0,
+        is_blocked   BOOLEAN NOT NULL DEFAULT FALSE,
         created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await client`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT FALSE`;
     await client`
       CREATE TABLE IF NOT EXISTS sessions (
         id         SERIAL PRIMARY KEY,

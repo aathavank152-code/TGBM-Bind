@@ -26,10 +26,12 @@ async function setup() {
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       balance NUMERIC(18,2) NOT NULL DEFAULT '0',
+      is_blocked BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_blocked BOOLEAN NOT NULL DEFAULT FALSE`;
   console.log("✓ users table ready");
 
   await sql`
